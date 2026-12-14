@@ -99,6 +99,13 @@ body.invitation-locked{overflow:hidden}
 @media(max-width:420px){.event-section{padding:38px 15px}.event-art{width:min(78vw,320px);padding:6px}.event-warmth{font-size:16px}.event-facts dd{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.petals#falling-petals .petal{transition:none}}
 
+/* Standalone Shubh Aarambh invitation */
+.shubh-aarambh-page .event-section{min-height:calc(100svh - 64px);display:flex;align-items:center}
+.shubh-aarambh-page .event-invitation{width:min(1090px,100%)}
+.shubh-aarambh-page .event-copy h2{color:#9b3d43}
+.shubh-aarambh-page .event-warmth{max-width:520px}
+@media(max-width:760px){.shubh-aarambh-page .event-section{min-height:auto;display:block}}
+
 /* One shared scratch surface across the four countdown cards, with a petal trail while scratching. */
 .countdown-scratch{right:auto;bottom:auto}
 .scratch-petal{position:absolute;z-index:8;width:8px;height:12px;border-radius:90% 4% 90% 4%;background:#e7a6b6;opacity:.9;pointer-events:none;transform:rotate(35deg);animation:scratchPetalFall 1s ease-in forwards}
