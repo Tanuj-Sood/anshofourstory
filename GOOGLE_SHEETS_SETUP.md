@@ -23,6 +23,24 @@ The guest submission endpoint includes field validation and a hidden honeypot fi
 
 The private event admin page and trigger setup are described in [ADMIN_SETUP.md](ADMIN_SETUP.md). Sheet reads and event triggers are authenticated on the Apps Script server; the public spreadsheets remain private.
 
+## Guest photo gallery
+
+The `/gallery/` page accepts multiple JPEG, PNG, or WebP files from a device, or one photo at a time from the camera. Each original is uploaded unchanged to the restricted Google Drive folder `Gallery_uploads`. A smaller temporary JPEG copy is stored in that same private folder for queued DeepSeek review, then moved to Drive trash when review finishes. The browser returns once originals and review copies are safely queued; a one-minute Apps Script trigger reviews them in the background. Approved originals are individually changed to **Anyone with the link — Viewer** and listed in `Gallery_main_approved`; rejected or failed originals stay private. Results and retry attempts are recorded in `Gallery_deepseek`.
+
+The gallery configuration in `google-apps-script/Code.gs` uses the folder and spreadsheet IDs supplied for this gallery. Keep the upload folder itself set to **Restricted**. Do not share the folder publicly. The site shows only rows in the approved sheet, and only each approved file is made viewable by link. Anyone who obtains an approved image's link can view that image.
+
+Before publishing the updated Apps Script:
+
+1. Confirm `DEEPSEEK_API_KEY` is present in **Project Settings → Script Properties**. The image review uses the image-capable `deepseek-flash` model; keep the key server-side.
+2. Replace the Apps Script project's code with `google-apps-script/Code.gs` and save.
+3. In the function selector, run `setupGallery` once after updating the code. Approve the requested Drive, Sheets, and time-trigger permissions. This initializes missing headers in both gallery sheets, verifies the folder/sheet IDs, and installs the background review trigger. Keep `Gallery_deepseek` private; it contains internal file IDs and processing details.
+4. Deploy **Manage deployments → Edit → New version → Deploy**. Keep the existing web app deployment URL and access setting (`Anyone`, executing as your account).
+5. Publish the website files, then test with one non-sensitive photo. Check the DeepSeek sheet for the verdict, the approved sheet for approved file IDs, and Drive to confirm rejected images remain private.
+
+Automatic image review checks for explicit nudity, restroom/toilet imagery, screenshots and visible phone interface elements, near-blank images, and images too blurred to assess. Ordinary cleavage and normal/fashionable or traditional clothing are explicitly not rejection reasons by themselves. Automated review can make mistakes; uncertain cases are rejected and are not displayed. Photos are sent to DeepSeek for this check, as disclosed in the upload consent.
+
+The gallery does not impose an application-level file-size cap and preserves the uploaded original. That does not mean arbitrarily large uploads are guaranteed: browsers, request transport, and Apps Script execution limits can prevent very large files from completing. If real guest photos hit those limits, use a resumable Drive upload backend (for example, a small Google Cloud service) rather than reducing or recompressing the stored original.
+
 ## Read the greetings at the event
 
 The slideshow at `/LetsReadRSVP/` reads only guest names, RSVP messages, wishes or memories, and married-life advice. Its read-only Apps Script response is public so the event display can load without signing in; it does not return email addresses, phone numbers, attendance, or consent fields. After updating `google-apps-script/Code.gs`, create a new version of the existing web app deployment (Deploy → Manage deployments → Edit → New version → Deploy) so the `read_greetings` action becomes available at the existing `/exec` URL.

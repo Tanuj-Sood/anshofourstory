@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8eff0">
+  <meta name="description" content="Share and revisit the moments that made Anchita and Suyash's wedding celebrations unforgettable.">
+  <link rel="canonical" href="https://anshofourstory.com/gallery/">
+  <title>Wedding Gallery | #anshofourstory</title>
+  <link rel="icon" type="image/png" href="../assets/monogram-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css?v=20261215-gallery-queue">
+</head>
+<body class="gallery-page">
+  <div class="petals gallery-petals" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="#anshofourstory, home">
+      <img class="brand-mark" src="../assets/monogram-logo.png" alt="">
+      <span>#anshofourstory</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="/">Wedding</a>
+      <a href="/shubh_aarambh/">Shubh Aarambh</a>
+      <a href="/warddrobe-planner/">Wardrobe</a>
+      <a href="/gallery/" aria-current="page">Gallery</a>
+    </nav>
+  </header>
+
+  <main class="gallery-main">
+    <section class="gallery-intro" aria-labelledby="gallery-title">
+      <p class="eyebrow">Little moments, kept close</p>
+      <h1 id="gallery-title">Our wedding gallery</h1>
+      <span class="gold-rule"></span>
+      <p class="section-intro">Every smile, every dance, every memory — made lovelier because we shared it.</p>
+    </section>
+
+    <section class="gallery-upload" aria-labelledby="share-photo-title">
+      <div class="gallery-upload-copy">
+        <p class="eyebrow">A memory from your camera roll</p>
+        <h2 id="share-photo-title">Add a little joy</h2>
+        <p>Choose several photos from your device, or take one now. Each photo is checked automatically before it joins the gallery.</p>
+      </div>
+      <form id="gallery-upload-form" class="gallery-upload-form">
+        <input class="visually-hidden" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="gallery-field-label" for="gallery-name">Your name <span>(optional)</span></label>
+        <input id="gallery-name" name="uploaderName" type="text" maxlength="100" autocomplete="name" placeholder="e.g. Aditi Sharma">
+
+        <div class="gallery-upload-actions">
+          <button class="outline-button gallery-picker-button" id="choose-photo" type="button"><span aria-hidden="true">＋</span> Choose photos</button>
+          <button class="outline-button gallery-picker-button" id="take-photo" type="button"><span aria-hidden="true">◉</span> Take a photo</button>
+        </div>
+        <input class="visually-hidden" id="gallery-file-picker" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose multiple JPEG, PNG, or WebP photos">
+        <input class="visually-hidden" id="gallery-camera-picker" type="file" accept="image/*" capture="environment" aria-label="Take a photo with your camera">
+
+        <div class="gallery-selected" id="gallery-selected" hidden>
+          <div class="gallery-preview-list" id="gallery-preview-list"></div>
+          <button type="button" id="remove-photo" class="gallery-remove">Clear selection</button>
+        </div>
+
+        <label class="gallery-consent">
+          <input id="gallery-consent" type="checkbox" required>
+          <span>I have permission to share this photo. I understand it will be sent to DeepSeek for an automatic suitability check, and approved photos will be publicly viewable in this gallery.</span>
+        </label>
+        <button class="submit-button gallery-submit" id="gallery-submit" type="submit" disabled>Share your photo <span aria-hidden="true">→</span></button>
+        <p class="form-status gallery-status" id="gallery-status" role="status" aria-live="polite"></p>
+        <p class="gallery-privacy">Your original photo is stored privately in Google Drive unless it passes review and is added to the public gallery.</p>
+      </form>
+    </section>
+
+    <div class="ornament" aria-hidden="true"><span></span><b>✦</b><i>·</i><b>✦</b><span></span></div>
+
+    <section class="gallery-display" aria-labelledby="gallery-photos-title">
+      <div class="gallery-display-heading">
+        <div><p class="eyebrow">A collection made by all of us</p><h2 id="gallery-photos-title">The moments</h2></div>
+        <button class="outline-button" id="refresh-gallery" type="button">Refresh gallery</button>
+      </div>
+      <p class="gallery-load-status" id="gallery-load-status" role="status" aria-live="polite">Gathering the memories…</p>
+      <div class="gallery-grid" id="gallery-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer><span>Anchita &amp; Suyash · 12.02.2027</span><span>Made with <b>♥</b></span></footer>
+  <dialog class="gallery-lightbox" id="gallery-lightbox" aria-label="Photo viewer">
+    <button class="gallery-lightbox-close" id="gallery-lightbox-close" type="button" aria-label="Close photo">×</button>
+    <img id="gallery-lightbox-image" alt="Wedding memory">
+    <a class="outline-button gallery-lightbox-download" id="gallery-lightbox-download" href="#" target="_blank" rel="noopener">Download original</a>
+  </dialog>
+  <script src="../gallery.js?v=20261215-gallery-lightbox" defer></script>
+</body>
+</html>
