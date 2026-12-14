@@ -99,6 +99,65 @@ body.invitation-locked{overflow:hidden}
 @media(max-width:420px){.event-section{padding:38px 15px}.event-art{width:min(78vw,320px);padding:6px}.event-warmth{font-size:16px}.event-facts dd{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.petals#falling-petals .petal{transition:none}}
 
+/* Shared wedding gallery page. */
+.gallery-page{min-height:100vh;background:linear-gradient(145deg,#fbf6f4 0%,#f8edef 55%,#fcf9f6 100%)}
+.gallery-page .site-header{background:rgba(252,250,249,.78);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(165,125,130,.1)}
+.gallery-page .gallery-petals{position:fixed;z-index:0;inset:0;overflow:hidden;pointer-events:none}
+.gallery-main,.gallery-page footer{z-index:1;position:relative}
+.gallery-main{width:min(1040px,calc(100% - 40px));margin:0 auto;padding:112px 0 58px}
+.gallery-intro{text-align:center;padding:14px 16px 38px}
+.gallery-intro .eyebrow,.gallery-upload .eyebrow,.gallery-display .eyebrow{margin-bottom:8px}
+.gallery-intro h1{font:400 clamp(42px,6vw,66px)/1.02 var(--serif);letter-spacing:-.025em;color:var(--rose);margin:0}
+.gallery-intro .gold-rule{margin:19px auto 14px}
+.gallery-intro .section-intro{font-size:15px}
+.gallery-upload{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:44px;align-items:start;padding:34px clamp(24px,5vw,58px);border:1px solid rgba(231,211,204,.9);border-radius:20px;background:rgba(255,255,255,.76);box-shadow:0 20px 54px rgba(117,72,87,.07)}
+.gallery-upload-copy{padding-top:12px}
+.gallery-upload-copy h2,.gallery-display-heading h2{font:400 34px/1.05 var(--serif);color:var(--rose);margin:0 0 12px}
+.gallery-upload-copy>p:last-child{max-width:340px;font:italic 14px/1.7 var(--serif);color:#a78c90}
+.gallery-upload-form{min-width:0}
+.gallery-field-label{display:block;margin:0 0 7px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#bd9ca3}
+.gallery-field-label span{letter-spacing:0;text-transform:none;font-style:italic}
+.gallery-upload-form>input[type=text]{width:100%;border:1px solid #ead4d5;border-radius:10px;background:#fffdfa;padding:12px 14px;color:var(--ink);font:300 13px var(--sans);outline:none}
+.gallery-upload-form>input[type=text]:focus{border-color:#bd8a98;box-shadow:0 0 0 3px rgba(189,138,152,.12)}
+.gallery-upload-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 13px}
+.gallery-picker-button{padding:11px 15px;text-transform:none;letter-spacing:.03em;font-size:10px;color:var(--rose);border-color:#e3c6cb;background:rgba(250,241,242,.65);cursor:pointer}
+.gallery-picker-button:hover{background:#f4e5e8;color:var(--rose-dark)}
+.gallery-selected{display:grid;gap:10px;margin:12px 0;padding:9px;border-radius:12px;background:#faf3f1;border:1px solid #eee0dc}
+.gallery-selected[hidden]{display:none}
+.gallery-preview-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:220px;overflow:auto}
+.gallery-selected-item{display:flex;align-items:center;gap:9px;min-width:0;padding:6px;border-radius:9px;background:rgba(255,255,255,.65);font-size:10px;color:#8e7077}
+.gallery-selected-item img{width:48px;height:48px;flex:none;object-fit:cover;border-radius:7px;background:#f0e8e4}
+.gallery-selected-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-remove{justify-self:start;border:0;padding:0;background:none;color:#a66e7c;text-decoration:underline;font:400 10px var(--sans);cursor:pointer}
+.gallery-consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;color:#9c8287;font-size:10px;line-height:1.6;cursor:pointer}
+.gallery-consent input{margin:2px 0 0;accent-color:#a46a7a;flex:none}
+.gallery-submit{margin:18px 0 8px}
+.gallery-submit:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+.gallery-status{min-height:18px;margin:8px 0 0;text-align:left;line-height:1.55}
+.gallery-status.is-error{color:#ad4353}
+.gallery-privacy{margin:8px 0 0;font-size:9px;line-height:1.6;color:#b0989c}
+.gallery-display{padding:18px 0 0}
+.gallery-display-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:0 2px 20px}
+.gallery-display-heading h2{margin:0}
+.gallery-display-heading .outline-button{white-space:nowrap;cursor:pointer}
+.gallery-load-status{text-align:center;margin:0 auto 18px;font:italic 13px var(--serif);color:#ad9298}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:15px}
+.gallery-photo-card{min-width:0;display:grid;gap:7px}
+.gallery-photo{display:block;position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;border:1px solid #ead9d5;border-radius:13px;padding:0;background:#f5e9e8;box-shadow:0 8px 22px rgba(117,72,87,.07);cursor:zoom-in;transition:transform .25s,box-shadow .25s}
+.gallery-photo:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(117,72,87,.12)}
+.gallery-photo img{display:block;width:100%;height:100%;object-fit:cover;color:#9d7d83;font:italic 12px var(--serif)}
+.gallery-photo.is-unavailable{cursor:default;opacity:.62}
+.gallery-download{justify-self:center;color:#986171;font:500 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;padding:6px 10px;border-radius:20px;transition:background .2s}
+.gallery-download:hover{background:#f2e4e7}
+.gallery-lightbox{position:fixed;inset:0;width:min(94vw,1200px);max-width:none;height:min(92vh,900px);max-height:none;padding:48px 22px 22px;border:1px solid rgba(255,255,255,.75);border-radius:18px;background:rgba(252,248,246,.98);box-shadow:0 24px 80px rgba(37,23,27,.4)}
+.gallery-lightbox::backdrop{background:rgba(44,31,35,.78);backdrop-filter:blur(5px)}
+.gallery-lightbox img{display:block;max-width:100%;max-height:calc(100% - 48px);width:auto;height:auto;margin:auto;object-fit:contain;border-radius:8px}
+.gallery-lightbox-download{display:table;margin:10px auto 0;text-decoration:none}
+.gallery-lightbox-close{position:absolute;z-index:1;right:10px;top:8px;width:38px;height:38px;border:1px solid #ead9d5;border-radius:50%;background:rgba(255,255,255,.92);color:var(--rose);font-size:25px;cursor:pointer}
+.gallery-transport-frame,.gallery-transport-form{position:fixed!important;left:-2px!important;top:-2px!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+@media(max-width:700px){.gallery-main{width:min(100% - 28px,580px);padding-top:88px}.gallery-upload{grid-template-columns:1fr;gap:8px;padding:25px 20px;border-radius:16px}.gallery-upload-copy{padding-top:0}.gallery-upload-copy>p:last-child{max-width:none;margin-bottom:8px}.gallery-display-heading{align-items:center}.gallery-display-heading h2{font-size:30px}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gallery-photo{border-radius:10px}.gallery-lightbox{padding:10px;width:96vw;height:88vh}}
+@media(max-width:420px){.site-header{padding-left:12px;padding-right:12px}.brand{gap:4px;font-size:8px}.brand-mark{width:25px;height:25px}.site-header nav{gap:8px}.site-header nav a{font-size:7px;letter-spacing:.06em}.gallery-intro{padding-left:0;padding-right:0}.gallery-intro .section-intro{font-size:13px}.gallery-upload-actions{gap:7px}.gallery-picker-button{padding:10px 11px;font-size:9px}.gallery-grid{gap:7px}}
+
 /* Standalone Shubh Aarambh invitation */
 .shubh-aarambh-page .event-section{min-height:calc(100svh - 64px);display:flex;align-items:center}
 .shubh-aarambh-page .event-invitation{width:min(1090px,100%)}

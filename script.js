@@ -375,7 +375,12 @@
       transport.remove();
     };
     const onMessage = message => {
-      if (message.source !== frame.contentWindow || message.data?.source !== 'wedding-sheets' || message.data?.requestId !== requestId) return;
+      const originHost = (() => { try { return new URL(message.origin).hostname; } catch (_) { return ''; } })();
+      const trustedAppsScriptOrigin = originHost === 'script.google.com'
+        || originHost === 'script.googleusercontent.com'
+        || /[-.]script\.googleusercontent\.com$/.test(originHost);
+      if ((message.source !== frame.contentWindow && !trustedAppsScriptOrigin)
+        || message.data?.source !== 'wedding-sheets' || message.data?.requestId !== requestId) return;
       cleanup();
       if (message.data.ok) resolve();
       else reject(new Error(message.data.message || 'We could not save your response. Please try again.'));
