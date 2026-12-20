@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8eff0">
+<meta name="description" content="The Anchita &amp; Suyash shaadi DJ — pick the function, and the set plays itself.">
+<title>DJ Here · Anchita &amp; Suyash</title>
+<link rel="icon" type="image/png" href="../assets/monogram-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--rose:#92596b;--rose-dark:#754857;--pink:#eccbd2;--pink-light:#f8eff0;--gold:#c7b27d;--ink:#866c70;--muted:#b3959b;--paper:#fcfaf9;--line:#ead9d5;--serif:"Cormorant Garamond",Georgia,serif;--sans:"DM Sans",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#fbf6f4 0%,#f8edef 55%,#fcf9f6 100%);color:var(--ink);font-family:var(--sans);font-weight:300;min-height:100svh;-webkit-font-smoothing:antialiased}
+.site-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 max(calc((100vw - 1120px)/2),7vw);background:rgba(252,250,249,.78);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(165,125,130,.1);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:#a58e6b;font-family:var(--serif);font-size:12px}
+.brand-mark{width:35px;height:35px;object-fit:cover;border-radius:50%}
+.site-header nav{display:flex;gap:34px}
+.site-header nav a{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#98777e;text-decoration:none}
+.site-header nav a:hover{color:var(--rose-dark)}
+main{width:min(880px,calc(100% - 40px));margin:0 auto;padding:44px 0 70px}
+.eyebrow{font-size:9px;letter-spacing:.19em;text-transform:uppercase;color:#bf9da4;margin:0 0 12px;text-align:center}
+h1{font:300 clamp(46px,7vw,76px)/.98 var(--serif);letter-spacing:-.03em;color:var(--rose);margin:0;text-align:center}
+h1 span{font-style:italic}
+.gold-rule{width:108px;height:1px;background:var(--gold);display:block;margin:22px auto 18px}
+.lede{text-align:center;font:italic 17px/1.55 var(--serif);color:#977b80;margin:0 auto 8px;max-width:560px}
+.step-line{display:flex;align-items:center;justify-content:space-between;margin:34px 0 6px}
+.step-count{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#c6ae80}
+.exit-btn{border:0;background:none;color:#b3959b;font:400 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:6px}
+.exit-btn:hover{color:var(--rose-dark)}
+.progress{height:2px;background:#efdfdd;border-radius:2px;overflow:hidden;margin-bottom:30px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#e6b5bd,var(--rose));transition:width .45s ease}
+.screen{display:none;animation:fadeup .5s both}
+.screen.active{display:block}
+@keyframes fadeup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.screen h2{font:400 clamp(34px,5vw,48px)/1.05 var(--serif);color:var(--rose);margin:0 0 10px;text-align:center}
+.screen .sub{text-align:center;font:italic 15px var(--serif);color:#a78c90;margin:0 0 30px}
+.summary-pill{display:table;margin:0 auto 26px;padding:8px 16px;border:1px solid rgba(199,178,125,.6);border-radius:22px;background:rgba(255,255,255,.72);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#a58b5f;cursor:pointer}
+.summary-pill b{color:var(--rose);font-weight:500}
+.fn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.fn-card{text-align:left;border:1px solid rgba(231,211,204,.95);border-radius:18px;background:rgba(255,255,255,.76);padding:26px 24px;cursor:pointer;box-shadow:0 14px 36px rgba(117,72,87,.06);transition:transform .25s,box-shadow .25s,border-color .25s;font-family:var(--sans)}
+.fn-card:hover{transform:translateY(-3px);box-shadow:0 20px 44px rgba(117,72,87,.11);border-color:rgba(199,178,125,.75)}
+.fn-card .fn-emoji{font-size:30px;display:block;margin-bottom:12px}
+.fn-card .fn-name{font:400 30px/1 var(--serif);color:var(--rose);display:block}
+.fn-card .fn-desc{display:block;margin-top:7px;font:italic 14px var(--serif);color:#a78c90}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip{border:1px solid #e3c6cb;background:rgba(255,255,255,.7);color:#98777e;border-radius:24px;padding:11px 18px;font:400 12px var(--sans);letter-spacing:.04em;cursor:pointer;transition:all .2s}
+.chip small{color:#c6ae80;margin-left:6px;font-size:10px}
+.chip:hover{border-color:var(--gold)}
+.chip.on{background:linear-gradient(110deg,#e6b5bd,#965a6d);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(213,174,182,.5)}
+.chip.on small{color:#f6e3e6}
+.kind-group{margin-bottom:28px}
+.kind-group h3{font:italic 400 19px var(--serif);color:#a58b5f;text-align:center;margin:0 0 14px}
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:38px;gap:14px}
+.btn{border:0;border-radius:26px;padding:14px 30px;background:linear-gradient(110deg,#e6b5bd,#965a6d);color:#fff;text-transform:uppercase;letter-spacing:.15em;font:500 10px var(--sans);cursor:pointer;box-shadow:0 4px 14px rgba(213,174,182,.55);transition:transform .2s,opacity .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.ghost{background:rgba(255,255,255,.75);color:#a58b5f;border:1px solid #d6c39f;box-shadow:none}
+.btn.big{display:block;margin:30px auto 0;padding:17px 44px;font-size:11px}
+.artist-search{display:block;width:min(440px,100%);margin:0 auto 22px;border:1px solid #ead4d5;border-radius:26px;background:#fffdfa;padding:13px 20px;color:var(--ink);font:300 13px var(--sans);outline:none;text-align:center}
+.artist-search:focus{border-color:#bd8a98;box-shadow:0 0 0 3px rgba(189,138,152,.12)}
+.artist-note{text-align:center;font:italic 13px var(--serif);color:#b3959b;margin-top:18px}
+.crowd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.crowd-card{border:1px solid rgba(231,211,204,.95);border-radius:18px;background:rgba(255,255,255,.76);padding:30px 16px;cursor:pointer;text-align:center;box-shadow:0 14px 36px rgba(117,72,87,.06);transition:transform .25s,border-color .25s;font-family:var(--sans)}
+.crowd-card:hover{transform:translateY(-3px);border-color:rgba(199,178,125,.75)}
+.crowd-card .crowd-num{font:300 40px/1 var(--serif);color:var(--rose);display:block}
+.crowd-card .crowd-label{display:block;margin-top:9px;font:italic 14px var(--serif);color:#a78c90}
+.set-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.set-row{display:flex;align-items:center;gap:14px;border:1px solid rgba(231,211,204,.9);border-radius:14px;background:rgba(255,255,255,.78);padding:12px 16px}
+.set-row.dragging{opacity:.45}
+.set-num{font:400 15px var(--serif);color:#c6ae80;width:26px;text-align:right;flex:none}
+.set-meta{flex:1;min-width:0}
+.set-title{display:block;font:500 13px var(--sans);color:#7c5a63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-artist{display:block;font:italic 13px var(--serif);color:#b3959b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-cue{font-size:9px;letter-spacing:.1em;color:#c6ae80;flex:none;text-transform:uppercase}
+.icon-btn{border:0;background:none;color:#c09aa2;font-size:15px;cursor:pointer;padding:5px;flex:none;line-height:1}
+.icon-btn:hover{color:var(--rose-dark)}
+.drag-handle{cursor:grab;color:#d8bcc1;flex:none;letter-spacing:-2px}
+.add-song{margin-top:26px;border:1px dashed rgba(199,178,125,.7);border-radius:16px;padding:20px;background:rgba(255,255,255,.55);text-align:center}
+.add-song p{margin:0 0 14px;font:italic 15px var(--serif);color:#a78c90}
+.add-song form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.add-song input{flex:1;min-width:220px;max-width:420px;border:1px solid #ead4d5;border-radius:24px;background:#fffdfa;padding:12px 18px;color:var(--ink);font:300 12px var(--sans);outline:none}
+.play-note{text-align:center;font:italic 14px/1.65 var(--serif);color:#a78c90;max-width:560px;margin:26px auto 0}
+.decks{display:grid;gap:16px}
+.deck{border:1px solid rgba(231,211,204,.95);border-radius:20px;background:rgba(255,255,255,.82);padding:20px;box-shadow:0 16px 42px rgba(117,72,87,.07)}
+.deck.live{border-color:rgba(199,178,125,.85)}
+.deck-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.deck-name{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#c6ae80}
+.deck-status{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--rose);display:flex;align-items:center;gap:7px}
+.deck-status i{width:7px;height:7px;border-radius:50%;background:#d8bcc1;display:inline-block}
+.deck.live .deck-status i{background:#c65d72;animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.deck-song{font:400 27px/1.12 var(--serif);color:var(--rose);min-height:31px}
+.deck-artist{font:italic 15px var(--serif);color:#b3959b;margin:3px 0 12px;min-height:19px}
+.deck-cues{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#c6ae80;margin-bottom:10px}
+.deck-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#f3e7e4}
+.deck-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.deck-progress{height:3px;background:#efdfdd;border-radius:3px;margin-top:14px;overflow:hidden}
+.deck-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e6b5bd,var(--rose))}
+.agent-line{text-align:center;font:italic 15px var(--serif);color:#a78c90;min-height:22px;margin:22px 0 4px}
+.player-controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+footer{border-top:1px solid #e7d8cf;padding:18px 20px 26px;text-align:center;color:#aa8e93;font:400 10px var(--serif);letter-spacing:.1em}
+footer span{color:#d87186}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;opacity:.85;animation:confFall linear forwards}
+@keyframes confFall{to{transform:translateY(112vh) rotate(720deg)}}
+@media(max-width:640px){
+  .site-header{padding:0 18px}.site-header nav{gap:16px}.site-header nav a{font-size:8px}
+  main{width:calc(100% - 32px);padding-top:32px}
+  .fn-grid{grid-template-columns:1fr}
+  .crowd-grid{grid-template-columns:1fr}
+  .set-cue{display:none}
+  .deck-song{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../" aria-label="#anshofourstory, home">
+    <img class="brand-mark" src="../assets/monogram-logo.png" alt="">
+    <span>#anshofourstory</span>
+  </a>
+  <nav aria-label="Main navigation">
+    <a href="../">Home</a>
+    <a href="../gallery/">Gallery</a>
+  </nav>
+</header>
+
+<main>
+  <p class="eyebrow">Anchita &amp; Suyash · the shaadi DJ</p>
+  <h1>DJ <span>Here</span></h1>
+  <span class="gold-rule"></span>
+  <p class="lede">Tell the DJ the function, and the set plays itself — every song drops straight into its best part and mixes into the next.</p>
+
+  <div class="step-line">
+    <span class="step-count" id="step-count">1 / 5</span>
+    <button class="exit-btn" id="exit-btn" type="button" hidden>✕ Exit</button>
+  </div>
+  <div class="progress"><i id="progress-bar" style="width:20%"></i></div>
+
+  <!-- 1 · Function -->
+  <section class="screen active" id="screen-function">
+    <h2>Which function?</h2>
+    <p class="sub">We’ll pick the right songs for it. You can change everything after.</p>
+    <div class="fn-grid" id="fn-grid"></div>
+  </section>
+
+  <!-- 2 · Languages -->
+  <section class="screen" id="screen-languages">
+    <button class="summary-pill" data-goto="function" type="button"></button>
+    <h2>What are we playing?</h2>
+    <p class="sub">Pick every language your crowd will sing along to.</p>
+    <div class="chips" id="language-chips"></div>
+    <div class="nav-row">
+      <button class="btn ghost" data-goto="function" type="button">← Back</button>
+      <button class="btn" id="languages-next" type="button">Next →</button>
+    </div>
+  </section>
+
+  <!-- 3 · Kinds -->
+  <section class="screen" id="screen-kinds">
+    <button class="summary-pill" data-goto="function" type="button"></button>
+    <h2>What kind?</h2>
+    <p class="sub">Pick as many as the night needs.</p>
+    <div id="kind-groups"></div>
+    <div class="nav-row">
+      <button class="btn ghost" data-goto="languages" type="button">← Back</button>
+      <button class="btn" id="kinds-next" type="button">Next →</button>
+    </div>
+  </section>
+
+  <!-- 4 · Artists -->
+  <section class="screen" id="screen-artists">
+    <button class="summary-pill" data-goto="function" type="button"></button>
+    <h2>Who’s on the guest list?</h2>
+    <p class="sub">Optional. Pick up to 5 artists and we’ll make sure they show up.</p>
+    <input class="artist-search" id="artist-search" type="search" placeholder="Search artists…" aria-label="Search artists">
+    <div class="chips" id="artist-chips"></div>
+    <p class="artist-note" id="artist-note"></p>
+    <div class="nav-row">
+      <button class="btn ghost" data-goto="kinds" type="button">← Back</button>
+      <button class="btn" id="artists-next" type="button">Skip, surprise me →</button>
+    </div>
+  </section>
+
+  <!-- 5 · Crowd -->
+  <section class="screen" id="screen-crowd">
+    <button class="summary-pill" data-goto="function" type="button"></button>
+    <h2>How many people?</h2>
+    <p class="sub">So we know how hard to go.</p>
+    <div class="crowd-grid" id="crowd-grid"></div>
+    <div class="nav-row">
+      <button class="btn ghost" data-goto="artists" type="button">← Back</button>
+      <span></span>
+    </div>
+  </section>
+
+  <!-- Set review -->
+  <section class="screen" id="screen-set">
+    <button class="summary-pill" data-goto="function" type="button"></button>
+    <h2>Tonight’s set</h2>
+    <p class="sub">Your first <span id="set-count">30</span> songs. Drag to reorder, ✕ to remove. More keep coming as you play.</p>
+    <ol class="set-list" id="set-list"></ol>
+    <div class="add-song">
+      <p>Missing a song? Paste its YouTube link and we’ll slot it in.</p>
+      <form id="add-song-form">
+        <input id="add-song-input" type="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube link">
+        <button class="btn ghost" type="submit">Add song</button>
+      </form>
+    </div>
+    <p class="play-note">Songs play through YouTube’s official uploads, each starting at its best part. Signed in to YouTube Premium on this device? Then there are no ads between songs. Works best on a laptop plugged into a speaker.</p>
+    <button class="btn big" id="approve-play" type="button">Approve &amp; play →</button>
+    <div class="nav-row">
+      <button class="btn ghost" data-goto="crowd" type="button">← Back</button>
+      <button class="btn ghost" id="reshuffle" type="button">Shuffle the set</button>
+    </div>
+  </section>
+
+  <!-- Player -->
+  <section class="screen" id="screen-player">
+    <button class="summary-pill" data-goto="function" type="button"></button>
+    <div class="decks">
+      <div class="deck" id="deck-a">
+        <div class="deck-head"><span class="deck-name">Deck A</span><span class="deck-status"><i></i><span class="status-text">Standby</span></span></div>
+        <div class="deck-song">—</div>
+        <div class="deck-artist"></div>
+        <div class="deck-cues"></div>
+        <div class="deck-video"><div id="player-a"></div></div>
+        <div class="deck-progress"><i></i></div>
+      </div>
+      <div class="deck" id="deck-b">
+        <div class="deck-head"><span class="deck-name">Deck B</span><span class="deck-status"><i></i><span class="status-text">Standby</span></span></div>
+        <div class="deck-song">—</div>
+        <div class="deck-artist"></div>
+        <div class="deck-cues"></div>
+        <div class="deck-video"><div id="player-b"></div></div>
+        <div class="deck-progress"><i></i></div>
+      </div>
+    </div>
+    <p class="agent-line" id="agent-line">Warming up the decks…</p>
+    <div class="player-controls">
+      <button class="btn ghost" id="pause-btn" type="button">❚❚ Pause</button>
+      <button class="btn" id="skip-btn" type="button">Skip →</button>
+      <button class="btn ghost" id="full-btn" type="button">▶ Play full</button>
+    </div>
+    <p class="play-note" id="ios-note" hidden>On iPhone and iPad, songs cut instead of crossfading — that’s a device limit, not the DJ being lazy.</p>
+  </section>
+</main>
+
+<footer>Made with <span>♥</span> for Anchita &amp; Suyash · 12 February 2027</footer>
+
+<script src="songs.js"></script>
+<script>
+(function(){
+"use strict";
+var CATALOGUE = window.DJ_SONGS || [];
+
+var FUNCTIONS = [
+  {id:"mehendi",   emoji:"🌼", name:"Mehendi",     desc:"Dholki, filmy and family favourites",
+   languages:["Hindi","Punjabi"], kinds:["Hindi:romantic","Hindi:retro","Hindi:dance","Punjabi:wedding"]},
+  {id:"haldi",     emoji:"💛", name:"Haldi",       desc:"Bright, happy, daytime",
+   languages:["Hindi","Punjabi"], kinds:["Hindi:dance","Hindi:romantic","Punjabi:wedding","Punjabi:party"]},
+  {id:"sangeet",   emoji:"🪩", name:"Sangeet",     desc:"Full dancefloor, all night",
+   languages:["Hindi","Punjabi"], kinds:["Hindi:dance","Punjabi:party","Punjabi:wedding"]},
+  {id:"cocktail",  emoji:"🍸", name:"Cocktail",    desc:"Party hits, zero slow songs",
+   languages:["Hindi","Punjabi","English"], kinds:["Hindi:dance","Hindi:hiphop","Punjabi:party","English:party","English:hiphop"]},
+  {id:"baraat",    emoji:"🥁", name:"Baraat",      desc:"Dhol, brass-band energy, road party",
+   languages:["Hindi","Punjabi","Haryanvi"], kinds:["Hindi:dance","Punjabi:party","Punjabi:wedding","Haryanvi:party"]},
+  {id:"afterparty",emoji:"🌙", name:"After-party", desc:"Late night, no rules",
+   languages:["Hindi","Punjabi","English"], kinds:["Hindi:hiphop","Hindi:dance","Punjabi:party","English:hiphop","English:party"]}
+];
+var LANGUAGES = ["Hindi","Punjabi","English","Haryanvi"];
+var KINDS = {
+  "Hindi":   [["dance","Dance"],["retro","Retro"],["romantic","Romantic"],["sufi","Sufi"],["hiphop","Desi Hip-Hop"]],
+  "Punjabi": [["party","Party"],["wedding","Wedding"],["sad","Sad"],["workout","Gym / Workout"]],
+  "English": [["party","Party"],["hiphop","Hip-Hop"],["romantic","Love"]],
+  "Haryanvi":[["party","Party"],["dance","Dance"]]
+};
+var CROWD = [
+  {id:"tight", num:"4–6",  label:"A tight circle",   segment:1.5},
+  {id:"party", num:"10–20",label:"A proper party",   segment:1.15},
+  {id:"full",  num:"20+",  label:"Full dancefloor",  segment:0.85}
+];
+
+var state = {
+  screen:"function", fn:null,
+  languages:new Set(), kinds:new Set(), artists:new Set(),
+  crowd:null, queue:[], pool:[], customSongs:[]
+};
+var STEP_OF = {function:1,languages:2,kinds:3,artists:4,crowd:5,set:5,player:5};
+
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2)}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+function summaryText(){
+  var parts=[];
+  if(state.fn) parts.push(state.fn.name.toUpperCase());
+  if(state.languages.size && state.screen!=="languages") parts.push(Array.from(state.languages).join(" + ").toUpperCase());
+  if(state.kinds.size && ["artists","crowd","set","player"].indexOf(state.screen)>-1){
+    parts.push(Array.from(state.kinds).map(function(k){return k.split(":")[1]}).join(", ").toUpperCase());
+  }
+  return parts.join(" · ");
+}
+function renderSummary(){
+  var t=summaryText();
+  $$(".summary-pill").forEach(function(p){
+    p.innerHTML = t ? esc(t)+" · <b>Change</b>" : "";
+    p.style.display = t ? "" : "none";
+  });
+}
+function show(screen){
+  state.screen=screen;
+  $$(".screen").forEach(function(s){s.classList.toggle("active",s.id==="screen-"+screen)});
+  var step=STEP_OF[screen];
+  $("#step-count").textContent = (screen==="set"||screen==="player") ? "Your set" : step+" / 5";
+  $("#progress-bar").style.width = (step/5*100)+"%";
+  $("#exit-btn").hidden = screen==="function";
+  renderSummary();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ---------- 1 · Function ---------- */
+function confetti(){
+  var wrap=document.createElement("div");wrap.className="confetti";
+  var colours=["#e6b5bd","#c7b27d","#92596b","#eccbd2","#b7c9a8"];
+  for(var i=0;i<70;i++){
+    var p=document.createElement("i");
+    p.style.left=Math.random()*100+"vw";
+    p.style.background=colours[i%colours.length];
+    p.style.animationDuration=(2.2+Math.random()*1.8)+"s";
+    p.style.animationDelay=(Math.random()*.5)+"s";
+    p.style.transform="rotate("+(Math.random()*360)+"deg)";
+    wrap.appendChild(p);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(function(){wrap.remove()},4800);
+}
+function renderFunctions(){
+  $("#fn-grid").innerHTML = FUNCTIONS.map(function(f){
+    return '<button class="fn-card" type="button" data-fn="'+f.id+'">'+
+      '<span class="fn-emoji">'+f.emoji+'</span>'+
+      '<span class="fn-name">'+esc(f.name)+'</span>'+
+      '<span class="fn-desc">'+esc(f.desc)+'</span></button>';
+  }).join("");
+  $$("#fn-grid .fn-card").forEach(function(card){
+    card.addEventListener("click",function(){
+      var f=FUNCTIONS.filter(function(x){return x.id===card.dataset.fn})[0];
+      state.fn=f;
+      state.languages=new Set(f.languages);
+      state.kinds=new Set(f.kinds);
+      state.artists=new Set();
+      confetti();
+      renderLanguages(); renderKinds(); renderArtists();
+      show("languages");
+    });
+  });
+}
+
+/* ---------- 2 · Languages ---------- */
+function renderLanguages(){
+  $("#language-chips").innerHTML = LANGUAGES.map(function(lang){
+    var n=CATALOGUE.filter(function(s){return s.language===lang}).length;
+    return '<button class="chip'+(state.languages.has(lang)?" on":"")+'" type="button" data-lang="'+lang+'">'+lang+'<small>'+n+' songs</small></button>';
+  }).join("");
+  $$("#language-chips .chip").forEach(function(chip){
+    chip.addEventListener("click",function(){
+      var lang=chip.dataset.lang;
+      if(state.languages.has(lang)) state.languages.delete(lang); else state.languages.add(lang);
+      chip.classList.toggle("on");
+      $("#languages-next").disabled = state.languages.size===0;
+      renderSummary();
+    });
+  });
+  $("#languages-next").disabled = state.languages.size===0;
+}
+
+/* ---------- 3 · Kinds ---------- */
+function renderKinds(){
+  var html="";
+  Array.from(state.languages).forEach(function(lang){
+    html+='<div class="kind-group"><h3>'+esc(lang)+'</h3><div class="chips">';
+    (KINDS[lang]||[]).forEach(function(pair){
+      var key=lang+":"+pair[0];
+      html+='<button class="chip'+(state.kinds.has(key)?" on":"")+'" type="button" data-kind="'+key+'">'+esc(pair[1])+'</button>';
+    });
+    html+="</div></div>";
+  });
+  $("#kind-groups").innerHTML=html;
+  $$("#kind-groups .chip").forEach(function(chip){
+    chip.addEventListener("click",function(){
+      var k=chip.dataset.kind;
+      if(state.kinds.has(k)) state.kinds.delete(k); else state.kinds.add(k);
+      chip.classList.toggle("on");
+      $("#kinds-next").disabled = state.kinds.size===0;
+    });
+  });
+  $("#kinds-next").disabled = state.kinds.size===0;
+}
+
+/* ---------- 4 · Artists ---------- */
+function poolSongs(){
+  return CATALOGUE.filter(function(s){
+    if(!state.languages.has(s.language)) return false;
+    return (s.kinds||[]).some(function(k){return state.kinds.has(s.language+":"+k)});
+  });
+}
+function artistList(){
+  var seen={}, out=[];
+  poolSongs().forEach(function(s){
+    String(s.artist).split(/,|&| feat\.? /i).forEach(function(name){
+      name=name.trim();
+      if(name && !seen[name.toLowerCase()]){seen[name.toLowerCase()]=1;out.push(name)}
+    });
+  });
+  return out.sort(function(a,b){return a.localeCompare(b)});
+}
+function renderArtists(){
+  var q=($("#artist-search").value||"").toLowerCase();
+  var list=artistList().filter(function(a){return !q || a.toLowerCase().indexOf(q)>-1});
+  $("#artist-chips").innerHTML=list.map(function(a){
+    return '<button class="chip'+(state.artists.has(a)?" on":"")+'" type="button" data-artist="'+esc(a)+'">'+esc(a)+'</button>';
+  }).join("") || '<p class="artist-note">No artists match that search.</p>';
+  $$("#artist-chips .chip").forEach(function(chip){
+    chip.addEventListener("click",function(){
+      var a=chip.dataset.artist;
+      if(state.artists.has(a)) state.artists.delete(a);
+      else{
+        if(state.artists.size>=5){$("#artist-note").textContent="That’s 5 already — remove one to swap.";return}
+        state.artists.add(a);
+      }
+      renderArtists();
+    });
+  });
+  $("#artist-note").textContent = state.artists.size
+    ? state.artists.size+" of 5 picked: "+Array.from(state.artists).join(", ")
+    : "";
+  $("#artists-next").textContent = state.artists.size ? "Next →" : "Skip, surprise me →";
+}
+
+/* ---------- 5 · Crowd ---------- */
+function renderCrowd(){
+  $("#crowd-grid").innerHTML=CROWD.map(function(c){
+    return '<button class="crowd-card" type="button" data-crowd="'+c.id+'">'+
+      '<span class="crowd-num">'+c.num+'</span>'+
+      '<span class="crowd-label">'+esc(c.label)+'</span></button>';
+  }).join("");
+  $$("#crowd-grid .crowd-card").forEach(function(card){
+    card.addEventListener("click",function(){
+      state.crowd=CROWD.filter(function(c){return c.id===card.dataset.crowd})[0];
+      buildSet();
+      show("set");
+    });
+  });
+}
+
+/* ---------- Set building ---------- */
+function songScore(s){
+  var score=Math.random();
+  if(state.fn && (s.functions||[]).indexOf(state.fn.id)>-1) score+=2;
+  var artistHit=Array.from(state.artists).some(function(a){
+    return String(s.artist).toLowerCase().indexOf(a.toLowerCase())>-1;
+  });
+  if(artistHit) score+=3;
+  return score;
+}
+function buildSet(){
+  var pool=poolSongs();
+  if(pool.length<10) pool=CATALOGUE.filter(function(s){return state.languages.has(s.language)});
+  if(pool.length<10) pool=CATALOGUE.slice();
+  var ranked=pool.map(function(s){return{s:s,score:songScore(s)}})
+    .sort(function(a,b){return b.score-a.score}).map(function(x){return x.s});
+  /* Interleave so artist picks and function favourites spread through the set */
+  var queue=[], seen={};
+  ranked.forEach(function(s){ if(!seen[s.youtubeId]){seen[s.youtubeId]=1;queue.push(s)} });
+  state.queue=state.customSongs.concat(queue).slice(0,30);
+  state.pool=queue.slice(30);
+  renderSet();
+}
+function renderSet(){
+  $("#set-count").textContent=state.queue.length;
+  $("#set-list").innerHTML=state.queue.map(function(s,i){
+    return '<li class="set-row" draggable="true" data-i="'+i+'">'+
+      '<span class="drag-handle" aria-hidden="true">≡</span>'+
+      '<span class="set-num">'+(i+1)+'</span>'+
+      '<span class="set-meta"><span class="set-title">'+esc(s.title)+'</span>'+
+      '<span class="set-artist">'+esc(s.artist)+'</span></span>'+
+      '<span class="set-cue">In '+fmt(s.hookStart||0)+'</span>'+
+      '<button class="icon-btn" type="button" data-remove="'+i+'" aria-label="Remove '+esc(s.title)+'">✕</button></li>';
+  }).join("");
+  $$("#set-list [data-remove]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      state.queue.splice(Number(btn.dataset.remove),1);
+      renderSet();
+    });
+  });
+  var dragIndex=null;
+  $$("#set-list .set-row").forEach(function(row){
+    row.addEventListener("dragstart",function(){dragIndex=Number(row.dataset.i);row.classList.add("dragging")});
+    row.addEventListener("dragend",function(){row.classList.remove("dragging")});
+    row.addEventListener("dragover",function(e){e.preventDefault()});
+    row.addEventListener("drop",function(e){
+      e.preventDefault();
+      var to=Number(row.dataset.i);
+      if(dragIndex===null||dragIndex===to) return;
+      var moved=state.queue.splice(dragIndex,1)[0];
+      state.queue.splice(to,0,moved);
+      renderSet();
+    });
+  });
+}
+function parseYouTubeId(url){
+  var m=String(url).match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+
+/* ---------- Player / automix ---------- */
+var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var CROSSFADE=isIOS?0:6;
+var decks=[
+  {el:null,player:null,ready:false,song:null,role:"idle"},
+  {el:null,player:null,ready:false,song:null,role:"idle"}
+];
+var playing=false, paused=false, playFullCurrent=false, transitioning=false;
+var monitorTimer=null, wakeLock=null;
+
+function agentSay(msg){$("#agent-line").textContent=msg}
+function deckUI(deck){
+  var el=deck.el;
+  el.classList.toggle("live",deck.role==="live");
+  $(".status-text",el).textContent =
+    deck.role==="live" ? (paused?"Paused":"Playing") :
+    deck.role==="cueing" ? "Cueing" :
+    deck.role==="starting" ? "Starting" : "Standby";
+  $(".deck-song",el).textContent = deck.song ? deck.song.title : "—";
+  $(".deck-artist",el).textContent = deck.song ? deck.song.artist : "";
+  $(".deck-cues",el).textContent = deck.song
+    ? "In "+fmt(deck.song.hookStart||0)+" · Out "+fmt(effectiveOut(deck.song)) : "";
+}
+function effectiveOut(song){
+  var start=song.hookStart||0;
+  var end=song.hookEnd||(start+75);
+  var factor=state.crowd?state.crowd.segment:1;
+  return start+(end-start)*factor;
+}
+function nextSong(){
+  if(state.queue.length) return state.queue.shift();
+  if(!state.pool.length){
+    var pool=poolSongs();
+    state.pool=shuffle(pool.length?pool:CATALOGUE);
+  }
+  return state.pool.shift();
+}
+function loadDeck(deck,song,autoplay){
+  deck.song=song;
+  deck.role=autoplay?"starting":"cueing";
+  deckUI(deck);
+  if(!deck.ready) return;
+  var opts={videoId:song.youtubeId,startSeconds:song.hookStart||0};
+  if(autoplay){deck.player.loadVideoById(opts);deck.player.setVolume(100)}
+  else{deck.player.cueVideoById(opts);deck.player.setVolume(0)}
+}
+function liveDeck(){return decks.filter(function(d){return d.role==="live"||d.role==="starting"})[0]}
+function cueDeck(){return decks.filter(function(d){return d.role==="cueing"})[0]}
+function startPlayback(){
+  show("player");
+  $("#ios-note").hidden=!isIOS;
+  playing=true;paused=false;playFullCurrent=false;transitioning=false;
+  $("#pause-btn").textContent="❚❚ Pause";
+  var first=nextSong(), second=nextSong();
+  decks[0].role="idle";decks[1].role="idle";
+  loadDeck(decks[0],first,true);
+  if(second) loadDeck(decks[1],second,false);
+  agentSay("Lining up "+(second?second.title:"the next one")+" behind "+first.title+"…");
+  if(navigator.wakeLock&&navigator.wakeLock.request){
+    navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
+  }
+  clearInterval(monitorTimer);
+  monitorTimer=setInterval(monitor,400);
+}
+function stopPlayback(){
+  playing=false;paused=false;
+  clearInterval(monitorTimer);
+  decks.forEach(function(d){
+    if(d.ready&&d.player.stopVideo) d.player.stopVideo();
+    d.role="idle";d.song=null;deckUI(d);
+    $(".deck-progress i",d.el).style.width="0";
+  });
+  if(wakeLock){wakeLock.release().catch(function(){});wakeLock=null}
+}
+function crossfadeToNext(reason){
+  if(transitioning||!playing) return;
+  var from=liveDeck(), to=cueDeck();
+  if(!from) return;
+  if(!to||!to.song){
+    var s=nextSong();
+    to=decks.filter(function(d){return d!==from})[0];
+    if(s) loadDeck(to,s,false);
+    if(!to.song) return;
+  }
+  transitioning=true;playFullCurrent=false;
+  var incoming=to.song;
+  agentSay(reason==="skip"
+    ? "Skipping ahead to "+incoming.title+"…"
+    : "Mixing into "+incoming.title+"…");
+  to.role="starting";deckUI(to);
+  if(to.ready){
+    to.player.seekTo(incoming.hookStart||0,true);
+    to.player.setVolume(CROSSFADE?0:100);
+    to.player.playVideo();
+  }
+  var started=Date.now();
+  var fade=setInterval(function(){
+    var t=CROSSFADE?Math.min(1,(Date.now()-started)/(CROSSFADE*1000)):1;
+    if(from.ready) from.player.setVolume(Math.round(100*(1-t)));
+    if(to.ready&&CROSSFADE) to.player.setVolume(Math.round(100*t));
+    if(t>=1){
+      clearInterval(fade);
+      if(from.ready) from.player.stopVideo();
+      from.role="idle";from.song=null;deckUI(from);
+      $(".deck-progress i",from.el).style.width="0";
+      to.role="live";deckUI(to);
+      transitioning=false;
+      var upcoming=nextSong();
+      if(upcoming){
+        loadDeck(from,upcoming,false);
+        agentSay("Lining up "+upcoming.title+" behind "+incoming.title+"…");
+      }
+      updateMediaSession(incoming);
+    }
+  },120);
+}
+function monitor(){
+  if(!playing||paused||transitioning) return;
+  var deck=liveDeck();
+  if(!deck||!deck.ready||!deck.song) return;
+  var t=0,dur=0;
+  try{t=deck.player.getCurrentTime()||0;dur=deck.player.getDuration()||0}catch(e){}
+  var start=deck.song.hookStart||0, out=effectiveOut(deck.song);
+  var span=Math.max(1,(playFullCurrent&&dur?dur:out)-start);
+  $(".deck-progress i",deck.el).style.width=
+    Math.min(100,Math.max(0,(t-start)/span*100))+"%";
+  if(playFullCurrent){
+    if(dur&&t>=dur-1.2) crossfadeToNext("ended");
+  }else if(t>=out-CROSSFADE){
+    crossfadeToNext("mix");
+  }
+}
+function updateMediaSession(song){
+  if("mediaSession" in navigator&&song){
+    try{
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:song.title,artist:song.artist,album:"Anchita & Suyash · DJ Here"
+      });
+    }catch(e){}
+  }
+}
+function onPlayerState(deck){
+  return function(event){
+    if(!playing) return;
+    if(event.data===YT.PlayerState.PLAYING){
+      if(deck.role==="starting"){
+        deck.role="live";deckUI(deck);updateMediaSession(deck.song);
+      }
+    }
+    if(event.data===YT.PlayerState.ENDED&&deck.role==="live"&&!transitioning){
+      crossfadeToNext("ended");
+    }
+  };
+}
+function onPlayerError(deck){
+  return function(){
+    if(!playing||!deck.song) return;
+    var bad=deck.song;
+    agentSay("Couldn’t get a clean copy of "+bad.title+", moving on.");
+    if(deck.role==="cueing"){
+      var s=nextSong();
+      if(s) loadDeck(deck,s,false);
+    }else{
+      deck.role="live";
+      setTimeout(function(){crossfadeToNext("error")},600);
+    }
+  };
+}
+window.onYouTubeIframeAPIReady=function(){
+  decks[0].el=$("#deck-a");decks[1].el=$("#deck-b");
+  ["player-a","player-b"].forEach(function(id,i){
+    decks[i].player=new YT.Player(id,{
+      width:"100%",height:"100%",
+      playerVars:{playsinline:1,rel:0,modestbranding:1},
+      events:{
+        onReady:function(){decks[i].ready=true},
+        onStateChange:onPlayerState(decks[i]),
+        onError:onPlayerError(decks[i])
+      }
+    });
+  });
+};
+var ytTag=document.createElement("script");
+ytTag.src="https://www.youtube.com/iframe_api";
+document.head.appendChild(ytTag);
+
+/* ---------- Wiring ---------- */
+decks[0].el=$("#deck-a");decks[1].el=$("#deck-b");
+renderFunctions();renderLanguages();renderKinds();renderArtists();renderCrowd();
+$$("[data-goto]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    if(playing) stopPlayback();
+    var target=btn.dataset.goto;
+    if(target==="languages") renderLanguages();
+    if(target==="kinds") renderKinds();
+    if(target==="artists") renderArtists();
+    show(target);
+  });
+});
+$("#exit-btn").addEventListener("click",function(){
+  if(playing) stopPlayback();
+  show("function");
+});
+$("#languages-next").addEventListener("click",function(){
+  /* Drop kinds for languages that were switched off */
+  state.kinds=new Set(Array.from(state.kinds).filter(function(k){
+    return state.languages.has(k.split(":")[0]);
+  }));
+  if(!state.kinds.size){
+    state.languages.forEach(function(lang){
+      var first=(KINDS[lang]||[])[0];
+      if(first) state.kinds.add(lang+":"+first[0]);
+    });
+  }
+  renderKinds();show("kinds");
+});
+$("#kinds-next").addEventListener("click",function(){renderArtists();show("artists")});
+$("#artists-next").addEventListener("click",function(){show("crowd")});
+$("#artist-search").addEventListener("input",renderArtists);
+$("#reshuffle").addEventListener("click",function(){
+  state.queue=shuffle(state.queue);renderSet();
+});
+$("#add-song-form").addEventListener("submit",function(e){
+  e.preventDefault();
+  var input=$("#add-song-input");
+  var id=parseYouTubeId(input.value);
+  if(!id){input.focus();input.select();return}
+  var song={title:"Your pick",artist:"Added by you",youtubeId:id,
+    language:"Hindi",kinds:["dance"],functions:[],hookStart:0,hookEnd:90};
+  state.customSongs.push(song);
+  state.queue.unshift(song);
+  input.value="";
+  renderSet();
+});
+$("#approve-play").addEventListener("click",function(){
+  var tries=0;
+  (function waitReady(){
+    if(decks.every(function(d){return d.ready})){startPlayback();return}
+    if(++tries>40){startPlayback();return}
+    agentSay("Warming up the decks…");
+    show("player");
+    setTimeout(waitReady,250);
+  })();
+});
+$("#skip-btn").addEventListener("click",function(){crossfadeToNext("skip")});
+$("#full-btn").addEventListener("click",function(){
+  playFullCurrent=true;
+  var deck=liveDeck();
+  if(deck&&deck.song) agentSay("Playing "+deck.song.title+" in full.");
+});
+$("#pause-btn").addEventListener("click",function(){
+  var deck=liveDeck();
+  if(!deck||!deck.ready) return;
+  paused=!paused;
+  if(paused){deck.player.pauseVideo();$("#pause-btn").textContent="▶ Resume"}
+  else{deck.player.playVideo();$("#pause-btn").textContent="❚❚ Pause"}
+  deckUI(deck);
+});
+show("function");
+})();
+</script>
+</body>
+</html>
