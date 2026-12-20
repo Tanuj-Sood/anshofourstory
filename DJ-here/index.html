@@ -9,22 +9,12 @@
 <link rel="icon" type="image/png" href="../assets/monogram-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
 <style>
-:root{--rose:#92596b;--rose-dark:#754857;--pink:#eccbd2;--pink-light:#f8eff0;--gold:#c7b27d;--ink:#866c70;--muted:#b3959b;--paper:#fcfaf9;--line:#ead9d5;--serif:"Cormorant Garamond",Georgia,serif;--sans:"DM Sans",Arial,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(145deg,#fbf6f4 0%,#f8edef 55%,#fcf9f6 100%);color:var(--ink);font-family:var(--sans);font-weight:300;min-height:100svh;-webkit-font-smoothing:antialiased}
-.site-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 max(calc((100vw - 1120px)/2),7vw);background:rgba(252,250,249,.78);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(165,125,130,.1);position:sticky;top:0;z-index:20}
-.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:#a58e6b;font-family:var(--serif);font-size:12px}
-.brand-mark{width:35px;height:35px;object-fit:cover;border-radius:50%}
-.site-header nav{display:flex;gap:34px}
-.site-header nav a{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#98777e;text-decoration:none}
-.site-header nav a:hover{color:var(--rose-dark)}
-main{width:min(880px,calc(100% - 40px));margin:0 auto;padding:44px 0 70px}
-.eyebrow{font-size:9px;letter-spacing:.19em;text-transform:uppercase;color:#bf9da4;margin:0 0 12px;text-align:center}
+main{width:min(880px,calc(100% - 40px));margin:0 auto;padding:108px 0 70px;position:relative;z-index:1}
 h1{font:300 clamp(46px,7vw,76px)/.98 var(--serif);letter-spacing:-.03em;color:var(--rose);margin:0;text-align:center}
 h1 span{font-style:italic}
-.gold-rule{width:108px;height:1px;background:var(--gold);display:block;margin:22px auto 18px}
 .lede{text-align:center;font:italic 17px/1.55 var(--serif);color:#977b80;margin:0 auto 8px;max-width:560px}
 .step-line{display:flex;align-items:center;justify-content:space-between;margin:34px 0 6px}
 .step-count{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#c6ae80}
@@ -101,14 +91,11 @@ h1 span{font-style:italic}
 .deck-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e6b5bd,var(--rose))}
 .agent-line{text-align:center;font:italic 15px var(--serif);color:#a78c90;min-height:22px;margin:22px 0 4px}
 .player-controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
-footer{border-top:1px solid #e7d8cf;padding:18px 20px 26px;text-align:center;color:#aa8e93;font:400 10px var(--serif);letter-spacing:.1em}
-footer span{color:#d87186}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
 .confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;opacity:.85;animation:confFall linear forwards}
 @keyframes confFall{to{transform:translateY(112vh) rotate(720deg)}}
 @media(max-width:640px){
-  .site-header{padding:0 18px}.site-header nav{gap:16px}.site-header nav a{font-size:8px}
-  main{width:calc(100% - 32px);padding-top:32px}
+  main{width:calc(100% - 32px);padding-top:92px}
   .fn-grid{grid-template-columns:1fr}
   .crowd-grid{grid-template-columns:1fr}
   .set-cue{display:none}
@@ -117,14 +104,16 @@ footer span{color:#d87186}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body>
+<body class="gallery-page">
 <header class="site-header">
   <a class="brand" href="../" aria-label="#anshofourstory, home">
     <img class="brand-mark" src="../assets/monogram-logo.png" alt="">
     <span>#anshofourstory</span>
   </a>
   <nav aria-label="Main navigation">
-    <a href="../">Home</a>
+    <a href="../#haldi">Details</a>
+    <a href="../#rsvp">RSVP</a>
+    <a href="../#celebration">Wedding map</a>
     <a href="../gallery/">Gallery</a>
   </nav>
 </header>
@@ -250,7 +239,7 @@ footer span{color:#d87186}
   </section>
 </main>
 
-<footer>Made with <span>♥</span> for Anchita &amp; Suyash · 12 February 2027</footer>
+<footer><span>Anchita &amp; Suyash · 12.02.2027</span><span>Made with <b>♥</b> by Tanuj</span></footer>
 
 <script src="songs.js"></script>
 <script>
@@ -528,7 +517,7 @@ var decks=[
   {el:null,player:null,ready:false,song:null,role:"idle"}
 ];
 var playing=false, paused=false, playFullCurrent=false, transitioning=false;
-var monitorTimer=null, wakeLock=null;
+var monitorTimer=null, wakeLock=null, lastTime=-1, lastAdvanceAt=0;
 
 function agentSay(msg){$("#agent-line").textContent=msg}
 function deckUI(deck){
@@ -549,13 +538,31 @@ function effectiveOut(song){
   var factor=state.crowd?state.crowd.segment:1;
   return start+(end-start)*factor;
 }
+var recentIds=[];
+function rememberPlayed(song){
+  if(!song) return;
+  recentIds.push(song.youtubeId);
+  if(recentIds.length>40) recentIds.shift();
+}
+function refillPool(){
+  var pool=poolSongs();
+  if(pool.length<20) pool=CATALOGUE.filter(function(x){return state.languages.has(x.language)});
+  if(pool.length<20) pool=CATALOGUE.slice();
+  /* Weighted reshuffle so the set can run for hours without repeating
+     anything played recently or favouring one corner of the catalogue. */
+  state.pool=pool.map(function(x){return{x:x,score:songScore(x)}})
+    .sort(function(a,b){return b.score-a.score}).map(function(o){return o.x})
+    .filter(function(x){return recentIds.indexOf(x.youtubeId)===-1});
+}
 function nextSong(){
   if(state.queue.length) return state.queue.shift();
-  if(!state.pool.length){
-    var pool=poolSongs();
-    state.pool=shuffle(pool.length?pool:CATALOGUE);
+  if(!state.pool.length) refillPool();
+  var song=state.pool.shift();
+  if(song && recentIds.indexOf(song.youtubeId)>-1 && state.pool.length){
+    state.pool.push(song);
+    song=state.pool.shift();
   }
-  return state.pool.shift();
+  return song;
 }
 function loadDeck(deck,song,autoplay){
   deck.song=song;
@@ -573,7 +580,9 @@ function startPlayback(){
   $("#ios-note").hidden=!isIOS;
   playing=true;paused=false;playFullCurrent=false;transitioning=false;
   $("#pause-btn").textContent="❚❚ Pause";
+  recentIds=[];
   var first=nextSong(), second=nextSong();
+  rememberPlayed(first);rememberPlayed(second);
   decks[0].role="idle";decks[1].role="idle";
   loadDeck(decks[0],first,true);
   if(second) loadDeck(decks[1],second,false);
@@ -628,6 +637,7 @@ function crossfadeToNext(reason){
       to.role="live";deckUI(to);
       transitioning=false;
       var upcoming=nextSong();
+      rememberPlayed(upcoming);
       if(upcoming){
         loadDeck(from,upcoming,false);
         agentSay("Lining up "+upcoming.title+" behind "+incoming.title+"…");
@@ -640,8 +650,18 @@ function monitor(){
   if(!playing||paused||transitioning) return;
   var deck=liveDeck();
   if(!deck||!deck.ready||!deck.song) return;
-  var t=0,dur=0;
-  try{t=deck.player.getCurrentTime()||0;dur=deck.player.getDuration()||0}catch(e){}
+  var t=0,dur=0,playerState=-1;
+  try{t=deck.player.getCurrentTime()||0;dur=deck.player.getDuration()||0;
+      playerState=deck.player.getPlayerState()}catch(e){}
+  /* Keep the music going for hours: resume unexpected pauses, and
+     move on if a deck stalls or buffers for too long. */
+  if(playerState===2){deck.player.playVideo();return}
+  if(Math.abs(t-lastTime)>0.3){lastTime=t;lastAdvanceAt=Date.now()}
+  else if(lastAdvanceAt&&Date.now()-lastAdvanceAt>25000){
+    lastAdvanceAt=Date.now();lastTime=-1;
+    agentSay("That one stalled — moving on.");
+    crossfadeToNext("stall");return;
+  }
   var start=deck.song.hookStart||0, out=effectiveOut(deck.song);
   var span=Math.max(1,(playFullCurrent&&dur?dur:out)-start);
   $(".deck-progress i",deck.el).style.width=
@@ -777,6 +797,11 @@ $("#pause-btn").addEventListener("click",function(){
   if(paused){deck.player.pauseVideo();$("#pause-btn").textContent="▶ Resume"}
   else{deck.player.playVideo();$("#pause-btn").textContent="❚❚ Pause"}
   deckUI(deck);
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible"&&playing&&navigator.wakeLock){
+    navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
+  }
 });
 show("function");
 })();
