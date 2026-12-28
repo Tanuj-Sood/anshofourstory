@@ -31,9 +31,9 @@ Set these in Apps Script project settings, never in `Admin.html`, `script.js`, o
 | `WA_ACCESS_TOKEN` | Long-lived access token for your Meta WhatsApp Business Platform app |
 | `WA_PHONE_NUMBER_ID` | Phone Number ID from the WhatsApp Cloud API setup |
 | `WA_API_VERSION` | Current Graph API version from Meta, in the form `vXX.0` |
-| `WA_TEMPLATE_NAME` | Optional default approved template name; defaults to `wedding_event_update` |
+| `WA_TEMPLATE_NAME` | **Delete this property.** Event sends now use the fixed per-trigger Utility template mapping in `Code.gs`; a single template property is ignored. |
 | `WA_TEMPLATE_LANGUAGE` | Optional template language; defaults to `en` |
-| `WA_SIGNUP_TEMPLATE_NAME` | Optional approved one-variable signup thank-you template; defaults to `event_updates_signup_thanks` |
+| `WA_SIGNUP_TEMPLATE_NAME` | Set to `rsvp_updates_confirmation` (or delete it — that is now the code default). The old Marketing value is ignored by the code. |
 | `WA_SIGNUP_TEMPLATE_LANGUAGE` | Optional language for the signup template; defaults to `en` |
 
 The website login form contains no fixed user ID or password. Script Properties are private to the Apps Script project, so restrict project editor access to trusted administrators. Do not send the WhatsApp token or any account password in chat or commit it to Git.
@@ -56,17 +56,67 @@ Apps Script shows the remaining daily email-recipient quota in the admin page an
 
 Use Meta's official WhatsApp Business Platform Cloud API or an authorized provider. Do not use a personal WhatsApp login, browser automation, or share a WhatsApp account password. The Apps Script needs the access token, Phone Number ID, and API version in Script Properties.
 
-In WhatsApp Manager, create and get approval for a message template whose body contains **three text variables in this order**:
+### Approved Utility templates (25 Dec 2026)
 
-1. Guest name
-2. The custom message from the admin editor
-3. The map link (or the fallback location text when no link is entered)
+The old Marketing templates (`wedding_event_update`,
+`event_updates_signup_thanks`) were held by Meta outside the 24-hour
+customer-service window, so they are retired and must not be sent. These
+Utility templates are approved/active on the production WhatsApp account and
+are wired in `Code.gs` (`WA_EVENT_TEMPLATES`):
 
-For example, a template could read: `Hello {{1}}, an event-day update from Anchita & Suyash: {{2}} Location: {{3}}`. The admin editor supplies the second variable; the template's static text remains subject to Meta review. Business-initiated messages must use approved templates, and WhatsApp requires opt-in to receive messages. See the [WhatsApp Business Policy](https://whatsappbusiness.com/policy/).
+| Trigger | Template | Body variables |
+|---|---|---|
+| Signup thank-you | `rsvp_updates_confirmation` | `{{1}}` guest name |
+| Haldi | `haldi_reminder_update` | `{{1}}` guest name, `{{2}}` map link |
+| Haldi about to start | `haldi_starting_update` | `{{1}}` guest name, `{{2}}` map link |
+| Mehndi | `mehndi_reminder_update` | `{{1}}` guest name, `{{2}}` map link |
+| Mehndi about to start | `mehndi_starting_update` | `{{1}}` guest name, `{{2}}` map link |
+| Engagement | `engagement_reminder_update` | `{{1}}` guest name, `{{2}}` map link |
+| Engagement about to start | `engagement_starting_update` | `{{1}}` guest name, `{{2}}` map link |
+| Wedding | `wedding_reminder_update` | `{{1}}` guest name, `{{2}}` map link |
+| Wedding about to start | `wedding_starting_update` | `{{1}}` guest name, `{{2}}` map link |
+| Phera start | `phera_starting_update` | `{{1}}` guest name, `{{2}}` map link |
 
-The RSVP form now asks for WhatsApp permission separately from general event updates. Only rows with both `Event Updates Consent = Yes` and `WhatsApp Updates Consent = Yes` are eligible for WhatsApp triggers. Older rows have no separate WhatsApp permission and will be treated as **not opted in**. The RSVP script adds the new `WhatsApp Updates Consent` column to the existing header row on the next submission.
+The admin editor message is **email copy only**; WhatsApp sends the fixed
+approved template wording with the guest's name and the preset map link, so a
+WhatsApp send requires the map link. Recipients are deduplicated by
+normalized phone number per trigger. Phone numbers are normalized at RSVP
+entry and again at send time: spaces/`+` are stripped, a leading `0` is
+dropped, and `91` is added to a bare 10-digit Indian mobile; implausible
+numbers are rejected with an error instead of being sent. Each send logs the
+template, masked recipient, and Meta message ID (or exact Meta error code) to
+the Apps Script execution log; signup rows record
+`Accepted|<timestamp>|<message ID>`. Acceptance is not delivery proof — there
+is deliberately no delivery webhook yet.
+
+The RSVP form asks for WhatsApp permission separately from general event updates. Only rows with both `Event Updates Consent = Yes` and `WhatsApp Updates Consent = Yes` are eligible for WhatsApp triggers. Older rows have no separate WhatsApp permission and will be treated as **not opted in**.
 
 The nine event trigger buttons open a prefilled review form, show eligible recipient counts, and ask for confirmation before sending. Email goes only to event-update opt-ins with an email address; event WhatsApp updates go only to explicit WhatsApp opt-ins with a phone number.
+
+### Deploying this change (manual, Beru)
+
+1. In the Apps Script project, replace `Code.gs` and the `Admin` HTML file
+   with the versions from this repository branch. (Pre-change backup/rollback:
+   `google-apps-script/BACKUP-2026-12-28.md`.)
+2. Script Properties: delete `WA_TEMPLATE_NAME`; set
+   `WA_SIGNUP_TEMPLATE_NAME` to `rsvp_updates_confirmation` (or delete it to
+   use the code default). Leave `WA_ACCESS_TOKEN`, `WA_PHONE_NUMBER_ID`, and
+   `WA_API_VERSION` as they are.
+3. **Token-expiry check (before launch):** the System User token was
+   generated around 24 Nov 2026 and its expiry choice was never recorded; a
+   60-day token would expire around 23 Jan 2027, before the functions. Check
+   it yourself in Meta's Access Token Debugger (paste it there yourself,
+   never in chat), or generate a fresh never-expiring System User token in
+   Business Settings and replace `WA_ACCESS_TOKEN` in Script Properties.
+4. Deploy → Manage deployments → edit the existing web app deployment →
+   new version → deploy. Keep the same `/exec` URL.
+5. Personal-number test before any family launch: add only your own number
+   (correct `91` format, both consents Yes), do **not** send "Hi" to the API
+   number first (delivery outside the 24-hour window is the point), run the
+   signup trigger and one event trigger, and verify actual delivery, your
+   name filled in, the map link tappable and opening Maps, the message ID in
+   the sheet/execution log, and the send in Meta Insights. Utility approval
+   does not guarantee delivery; this test decides.
 
 ## Event message and map presets
 
@@ -74,10 +124,10 @@ The event button defaults are in `google-apps-script/Admin.html`, inside the `ev
 
 ## Signup thank-you trigger
 
-The extra **Signup thank-you** button sends WhatsApp only to new rows with both event-update and WhatsApp consent, a phone number, and `Signup WhatsApp Status = Pending`. The Apps Script adds this status column when the admin dashboard first loads after deployment. Existing rows are marked `Existing`; new WhatsApp opt-ins are marked `Pending`; requests accepted by Meta become `Accepted` with a timestamp; failed requests return to `Pending`. `Accepted` confirms API acceptance only, not message delivery. Delivery status tracking can be added later through Meta webhooks.
+The extra **Signup thank-you** button sends WhatsApp only to new rows with both event-update and WhatsApp consent, a phone number, and `Signup WhatsApp Status = Pending`. Duplicate pending rows for the same normalized number share one send. Requests accepted by Meta become `Accepted|<timestamp>|<message ID>`; failed requests return to `Pending`. `Accepted` confirms API acceptance only, not message delivery. Delivery status tracking can be added later through Meta webhooks.
 
-In WhatsApp Manager, create and get approval for a separate one-variable utility template named `event_updates_signup_thanks`. Use this body, with `{{1}}` as the guest name:
+It uses the approved one-variable Utility template `rsvp_updates_confirmation`, with `{{1}}` as the guest name:
 
-`Hi {{1}}, thank you for signing up for event-day updates from Ansh of Our Story. We will send you helpful alerts during the celebration days. We cannot wait to celebrate with you!`
+`Hello {{1}}, your RSVP for Anchita and Suyash's wedding has been recorded. You have opted in to receive WhatsApp updates for the wedding functions. Event date, time and venue updates will be sent to this number.`
 
-Set `WA_SIGNUP_TEMPLATE_NAME` and `WA_SIGNUP_TEMPLATE_LANGUAGE` in Apps Script Script Properties if your approved template uses a different name or language code. The default name is `event_updates_signup_thanks`, and the default language is `en`. The signup trigger will not send until WhatsApp credentials and this approved template are configured.
+Set `WA_SIGNUP_TEMPLATE_NAME` to `rsvp_updates_confirmation` in Script Properties (or delete the property to use the code default) and `WA_SIGNUP_TEMPLATE_LANGUAGE` only if the language code differs from `en`.
