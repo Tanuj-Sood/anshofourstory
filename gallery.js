@@ -9,7 +9,10 @@
   const submitButton = document.getElementById('gallery-submit');
   const selectedPanel = document.getElementById('gallery-selected');
   const previewList = document.getElementById('gallery-preview-list');
-  const grid = document.getElementById('gallery-grid');
+  const eventKeys = ['shubh_aarambh', 'engagement', 'haldi', 'mehndi', 'wedding'];
+  const eventLabels = { shubh_aarambh: 'Shubh Aarambh', engagement: 'Engagement', haldi: 'Haldi', mehndi: 'Mehndi', wedding: 'Wedding' };
+  const eventSelect = document.getElementById('gallery-event');
+  const eventHint = document.getElementById('gallery-event-hint');
   const loadStatus = document.getElementById('gallery-load-status');
   const lightbox = document.getElementById('gallery-lightbox');
   const lightboxImage = document.getElementById('gallery-lightbox-image');
@@ -29,10 +32,18 @@
   cameraPicker.addEventListener('change', () => selectPhotos(Array.from(cameraPicker.files || [])));
   document.getElementById('remove-photo').addEventListener('click', clearPhoto);
   document.getElementById('refresh-gallery').addEventListener('click', loadGallery);
+  document.getElementById('open-gallery-upload').addEventListener('click', () => {
+    const contribution = document.querySelector('.gallery-contribute');
+    contribution.open = true;
+    contribution.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   document.getElementById('gallery-lightbox-close').addEventListener('click', () => lightbox.close());
   lightbox.addEventListener('click', event => { if (event.target === lightbox) lightbox.close(); });
   document.getElementById('gallery-consent').addEventListener('change', updateSubmitState);
+  eventSelect.addEventListener('change', () => { eventSelect.dataset.automatic = 'false'; eventHint.hidden = true; updateSubmitState(); });
   form.addEventListener('submit', submitPhoto);
+  selectEventForToday();
+  updateSubmitState();
 
   const petalField = document.querySelector('.gallery-petals');
   if (petalField && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -49,7 +60,28 @@
   }
 
   function updateSubmitState() {
-    submitButton.disabled = !selectedPhotos.length || !document.getElementById('gallery-consent').checked || submitButton.dataset.busy === 'true';
+    submitButton.disabled = !eventSelect.value || !selectedPhotos.length || !document.getElementById('gallery-consent').checked || submitButton.dataset.busy === 'true';
+  }
+
+  function selectEventForToday() {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).reduce((result, part) => { result[part.type] = part.value; return result; }, {});
+    const year = Number(parts.year), month = Number(parts.month), day = Number(parts.day);
+    const minuteOfDay = Number(parts.hour) * 60 + Number(parts.minute);
+    let eventKey = '';
+    if (year === 2027 && month === 1 && day === 16 && minuteOfDay >= 15 * 60 + 30 && minuteOfDay <= 18 * 60 + 30) eventKey = 'shubh_aarambh';
+    if (year === 2027 && month === 2 && day === 10 && minuteOfDay >= 11 * 60) eventKey = 'engagement';
+    if (year === 2027 && month === 2 && day === 11) {
+      if (minuteOfDay >= 10 * 60 + 30 && minuteOfDay <= 14 * 60) eventKey = 'haldi';
+      else if (minuteOfDay >= 18 * 60) eventKey = 'mehndi';
+    }
+    if (year === 2027 && month === 2 && day === 12 && minuteOfDay >= 16 * 60) eventKey = 'wedding';
+    if (!eventKey) return;
+    eventSelect.value = eventKey;
+    eventSelect.dataset.automatic = 'true';
+    eventHint.textContent = 'Today matches our ' + eventLabels[eventKey] + ' celebration, so we picked it for you. You can change it if your photo is from another event.';
+    eventHint.hidden = false;
   }
 
   async function selectPhotos(files) {
@@ -145,7 +177,7 @@
 
   async function submitPhoto(event) {
     event.preventDefault();
-    if (!selectedPhotos.length || !document.getElementById('gallery-consent').checked || submitButton.dataset.busy === 'true') return;
+    if (!eventSelect.value || !selectedPhotos.length || !document.getElementById('gallery-consent').checked || submitButton.dataset.busy === 'true') return;
     submitButton.dataset.busy = 'true';
     submitButton.textContent = 'Uploading photos…';
     updateSubmitState();
@@ -161,6 +193,7 @@
             type: 'gallery_upload',
             website: form.elements.website.value,
             galleryConsent: 'yes',
+            category: eventSelect.value,
             uploaderName: document.getElementById('gallery-name').value.trim(),
             mimeType: photo.file.type.toLowerCase(),
             imageData: originalData
@@ -238,7 +271,8 @@
 
   function loadGallery() {
     loadStatus.textContent = 'Gathering the memories…';
-    grid.replaceChildren();
+    document.querySelectorAll('.gallery-grid').forEach(eventGrid => eventGrid.replaceChildren());
+    document.querySelectorAll('.gallery-event-controls').forEach(controls => controls.remove());
     const callbackName = 'AnshWeddingGallery.receivePhotos';
     window.AnshWeddingGallery = window.AnshWeddingGallery || {};
     window.AnshWeddingGallery.receivePhotos = result => {
@@ -256,45 +290,100 @@
   }
 
   function renderPhotos(photos) {
-    grid.replaceChildren();
-    if (!photos.length) {
-      loadStatus.textContent = 'The gallery is ready for its first memory. Share a photo above to begin.';
-      return;
-    }
+    document.querySelectorAll('.gallery-grid').forEach(eventGrid => eventGrid.replaceChildren());
+    document.querySelectorAll('.gallery-event-controls').forEach(controls => controls.remove());
     loadStatus.textContent = photos.length + (photos.length === 1 ? ' lovely moment' : ' lovely moments');
-    photos.forEach(photo => {
-      const button = document.createElement('button');
-      button.className = 'gallery-photo';
-      button.type = 'button';
-      button.setAttribute('aria-label', 'Open wedding photo');
-      const image = document.createElement('img');
-      image.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photo.id) + '&sz=w1000';
-      image.alt = photo.alt || 'A memory from the wedding celebrations';
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.addEventListener('error', () => { image.alt = 'This photo is temporarily unavailable.'; button.classList.add('is-unavailable'); });
-      button.appendChild(image);
-      const card = document.createElement('div');
-      card.className = 'gallery-photo-card';
-      card.appendChild(button);
-      const download = document.createElement('a');
-      download.className = 'gallery-download';
-      download.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(photo.id);
-      download.target = '_blank';
-      download.rel = 'noopener';
-      download.textContent = 'Download original';
-      download.setAttribute('aria-label', 'Download full-quality original photo');
-      card.appendChild(download);
-      button.addEventListener('click', () => {
-        lightboxImage.dataset.driveFileId = photo.id;
-        lightboxImage.dataset.fallbackTried = 'false';
-        lightboxImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photo.id) + '&sz=w1600';
-        lightboxImage.alt = photo.alt || 'A memory from the wedding celebrations';
-        lightboxDownload.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(photo.id);
-        lightbox.showModal();
-      });
-      grid.appendChild(card);
+    eventKeys.forEach(eventKey => {
+      const grid = document.getElementById('gallery-grid-' + eventKey);
+      const eventPhotos = photos.filter(photo => photo.category === eventKey);
+      if (!eventPhotos.length) {
+        const empty = document.createElement('p');
+        empty.className = 'gallery-event-empty';
+        empty.textContent = 'The memories from this celebration will appear here.';
+        grid.appendChild(empty);
+        return;
+      }
+      let visibleCount = Math.min(10, eventPhotos.length);
+      const controls = document.createElement('div');
+      controls.className = 'gallery-event-controls';
+      controls.setAttribute('aria-label', eventLabels[eventKey] + ' photo controls');
+
+      const renderEvent = () => {
+        grid.replaceChildren();
+        eventPhotos.slice(0, visibleCount).forEach(photo => grid.appendChild(createPhotoCard(photo)));
+        controls.replaceChildren();
+        if (eventPhotos.length <= 10) return;
+
+        if (visibleCount < eventPhotos.length) {
+          const moreButton = document.createElement('button');
+          moreButton.type = 'button';
+          moreButton.className = 'gallery-page-button';
+          moreButton.textContent = 'See more';
+          moreButton.setAttribute('aria-label', 'Show 10 more ' + eventLabels[eventKey] + ' photos');
+          moreButton.addEventListener('click', () => {
+            visibleCount = Math.min(visibleCount + 10, eventPhotos.length);
+            renderEvent();
+          });
+          controls.appendChild(moreButton);
+
+          const allButton = document.createElement('button');
+          allButton.type = 'button';
+          allButton.className = 'gallery-page-button gallery-page-button--quiet';
+          allButton.textContent = 'See all';
+          allButton.setAttribute('aria-label', 'Show all ' + eventPhotos.length + ' ' + eventLabels[eventKey] + ' photos');
+          allButton.addEventListener('click', () => { visibleCount = eventPhotos.length; renderEvent(); });
+          controls.appendChild(allButton);
+        }
+
+        if (visibleCount > 10) {
+          const lessButton = document.createElement('button');
+          lessButton.type = 'button';
+          lessButton.className = 'gallery-page-button gallery-page-button--quiet';
+          lessButton.textContent = 'See less';
+          lessButton.setAttribute('aria-label', 'Show only the first 10 ' + eventLabels[eventKey] + ' photos');
+          lessButton.addEventListener('click', () => { visibleCount = 10; renderEvent(); });
+          controls.appendChild(lessButton);
+        }
+      };
+
+      grid.insertAdjacentElement('afterend', controls);
+      renderEvent();
     });
+  }
+
+  function createPhotoCard(photo) {
+    const button = document.createElement('button');
+    button.className = 'gallery-photo';
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Open wedding photo');
+    const image = document.createElement('img');
+    image.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photo.id) + '&sz=w1000';
+    image.alt = photo.alt || 'A memory from the wedding celebrations';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', () => { image.alt = 'This photo is temporarily unavailable.'; button.classList.add('is-unavailable'); });
+    button.appendChild(image);
+
+    const card = document.createElement('div');
+    card.className = 'gallery-photo-card';
+    card.appendChild(button);
+    const download = document.createElement('a');
+    download.className = 'gallery-download';
+    download.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(photo.id);
+    download.target = '_blank';
+    download.rel = 'noopener';
+    download.textContent = 'Download original';
+    download.setAttribute('aria-label', 'Download full-quality original photo');
+    card.appendChild(download);
+    button.addEventListener('click', () => {
+      lightboxImage.dataset.driveFileId = photo.id;
+      lightboxImage.dataset.fallbackTried = 'false';
+      lightboxImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photo.id) + '&sz=w1600';
+      lightboxImage.alt = photo.alt || 'A memory from the wedding celebrations';
+      lightboxDownload.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(photo.id);
+      lightbox.showModal();
+    });
+    return card;
   }
 
   loadGallery();
