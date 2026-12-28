@@ -177,15 +177,15 @@ body.invitation-locked{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.scratch-petal{animation-duration:.01ms!important}}
 
 /* Compact, accessible sign-in menu shared by the site navigation. */
-.nav-signin{position:relative}
-.nav-signin summary{list-style:none;cursor:pointer;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#98777e;transition:color .2s}
+.nav-signin{position:relative;display:flex;align-items:center}
+.nav-signin summary{display:flex;align-items:center;list-style:none;cursor:pointer;font-size:10px;line-height:1;text-transform:uppercase;letter-spacing:.16em;color:#98777e;transition:color .2s}
 .nav-signin summary::-webkit-details-marker{display:none}
 .nav-signin summary::after{content:"⌄";display:inline-block;margin-left:5px;font-size:12px;transform:translateY(-1px)}
 .nav-signin[open] summary,.nav-signin summary:hover{color:var(--rose-dark)}
 .nav-signin__menu{position:absolute;top:calc(100% + 13px);right:0;min-width:132px;padding:7px;border:1px solid var(--line);border-radius:10px;background:rgba(252,250,249,.98);box-shadow:0 12px 30px rgba(117,72,87,.12);backdrop-filter:blur(10px)}
 .site-header nav .nav-signin__menu a{display:block;padding:9px 11px;border-radius:6px;font-size:10px;letter-spacing:.08em}
 .nav-signin__menu a:hover{background:#f7edef}
-.nav-signin:focus-within summary{outline:2px solid #c7b27d;outline-offset:5px;border-radius:2px}
+.nav-signin summary:focus-visible{outline:1px solid #c7b27d;outline-offset:2px;border-radius:2px}
 @media(max-width:700px){.nav-signin summary{font-size:9px;letter-spacing:.1em}.nav-signin__menu{top:calc(100% + 9px)}}
 
 /* Gallery showcase first: event chapters lead, contribution stays secondary. */
