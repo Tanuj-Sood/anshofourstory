@@ -14,6 +14,30 @@
     @media(max-width:700px){.shell{width:min(100% - 24px,560px)}.topbar{align-items:flex-start;flex-wrap:wrap;padding:14px 0}.brand{font-size:17px}.brand img{width:36px;height:36px}.top-actions{width:100%;justify-content:space-between;flex-wrap:wrap}.nav-button,.quiet-button{flex:1}.guest-list{grid-template-columns:1fr}.vendor-list{grid-template-columns:repeat(2,minmax(0,1fr))}.page-title{align-items:flex-start;flex-direction:column}.page-title h1{font-size:36px}.login-card{padding:27px}.panel{padding:17px 14px}.panel-heading{align-items:flex-start;flex-direction:column}}
     @media(max-width:420px){.vendor-list{grid-template-columns:1fr}.guest-card{padding:12px}.call-button{min-width:76px;padding:9px}}
     .vendor-form{max-width:620px}.form-hint{margin:0 0 18px;color:var(--muted);font:italic 13px var(--serif)}
+    .vendor-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+    .vendor-filter{padding:9px 13px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.7);color:var(--rose);font-size:9px;letter-spacing:.07em;transition:background .2s,border-color .2s,color .2s}
+    .vendor-filter.active{border-color:#cda7b0;background:linear-gradient(110deg,#e6b5bd,#965a6d);color:white}
+    .vendor-event-badge{display:inline-block;margin:0 0 9px 5px;padding:5px 9px;border:1px solid #ead9d5;border-radius:20px;background:#fff9f6;color:#98777e;font-size:8px;letter-spacing:.1em;text-transform:uppercase;vertical-align:top}
+    .vendor-event-more{display:inline-block;margin:0 0 9px 5px;padding:5px 8px;border-radius:20px;background:#f2e8dc;color:#9b8050;font-size:8px;font-weight:500;vertical-align:top}
+    .vendor-event-field select{display:block;width:100%;margin-top:8px;padding:11px 12px;border:1px solid #e6cfd2;border-radius:8px;background:#fffdfa;color:var(--ink);font:300 13px var(--sans);letter-spacing:0;text-transform:none}
+    .arrangement-dropzone{position:relative;display:grid;place-items:center;min-height:180px;padding:24px;border:1px dashed #cda7b0;border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(248,239,240,.75));text-align:center;transition:border-color .2s,background .2s,transform .2s}
+    .arrangement-dropzone.is-dragging{border-color:var(--rose);background:#f8e9ec;transform:scale(1.01)}
+    .arrangement-dropzone:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+    .dropzone-mark{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 9px;border:1px solid var(--line);border-radius:50%;color:var(--rose);font-size:22px}
+    .arrangement-dropzone strong{display:block;color:var(--rose);font:500 21px var(--serif)}
+    .arrangement-dropzone span{display:block;margin-top:5px;color:var(--muted);font-size:11px}
+    .file-picker-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    .arrangement-selected-names{margin:12px 0 0;color:var(--ink);font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+    .arrangement-file-list{display:grid;gap:9px}
+    .arrangement-file-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;border:1px solid #efe2df;border-radius:11px;background:rgba(255,255,255,.72)}
+    .arrangement-file-name{min-width:0;color:var(--rose);font-size:12px;font-weight:500;overflow-wrap:anywhere}
+    .arrangement-file-name:hover{color:var(--rose-dark)}
+    .arrangement-file-meta{display:block;margin-top:4px;color:var(--muted);font-size:9px;font-weight:300}
+    .arrangement-file-actions{display:flex;flex:none;gap:8px}
+    .arrangement-file-action{padding:8px 11px;border:1px solid var(--line);border-radius:20px;background:#fffdfa;color:var(--rose);font-size:9px;text-decoration:none;white-space:nowrap}
+    .upload-note{margin:13px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+    @media(max-width:520px){.arrangement-file-row{align-items:flex-start;flex-direction:column}.arrangement-file-actions{width:100%}.arrangement-file-action{flex:1;text-align:center}}
+    @media(max-width:700px){.vendor-filters{gap:6px}.vendor-filter{padding:9px 11px;font-size:8px}}
   </style>
 </head>
 <body>
@@ -24,6 +48,8 @@
         <button class="nav-button active" type="button" data-view="guests">Guest list</button>
         <button class="nav-button" type="button" data-view="vendors">Vendor contacts</button>
         <button class="nav-button" type="button" data-view="add-vendor">Add vendor</button>
+        <button class="nav-button" type="button" data-view="arrangements">Arrangements check</button>
+        <button class="nav-button" type="button" data-view="vendor-files">Vendor files upload</button>
       </div>
     </header>
     <main class="login-wrap" id="login-view">
@@ -37,24 +63,60 @@
       </form>
     </main>
     <main id="manager-view" class="hidden">
-      <div class="page-title"><div><p class="eyebrow">A little help for the celebration</p><h1 id="welcome-title">Welcome</h1><p>Here are the people who will help make the day special.</p></div><div class="top-actions"><button class="quiet-button" type="button" id="refresh-manager">Refresh contacts</button><button class="quiet-button" type="button" id="logout-button">Sign out</button></div></div>
+      <div class="page-title"><div><p class="eyebrow">A little help for the celebration</p><h1 id="welcome-title">Welcome</h1><p>Here are the people who will help make the day special.</p></div><div class="top-actions"><button class="quiet-button" type="button" id="refresh-manager">Refresh manager data</button><button class="quiet-button" type="button" id="logout-button">Sign out</button></div></div>
       <section class="panel" id="guest-panel">
         <div class="panel-heading"><h2>Guest list</h2><p><span id="guest-count">0</span> guests joyfully accepting</p></div>
         <div class="guest-list" id="guest-list"></div><div class="empty hidden" id="guest-empty">No accepting RSVPs are in the sheet yet.</div>
       </section>
       <section class="panel hidden" id="vendor-panel">
         <div class="panel-heading"><h2>Vendor contacts</h2><p>Tap call to reach a vendor directly.</p></div>
+        <div class="vendor-filters" id="vendor-filters" role="group" aria-label="Filter vendor contacts by event">
+          <button class="vendor-filter active" type="button" data-vendor-filter="all" aria-pressed="true">All contacts</button>
+          <button class="vendor-filter" type="button" data-vendor-filter="shubh_aarambh" aria-pressed="false">Shubh Aarambh</button>
+          <button class="vendor-filter" type="button" data-vendor-filter="engagement" aria-pressed="false">Engagement</button>
+          <button class="vendor-filter" type="button" data-vendor-filter="haldi" aria-pressed="false">Haldi</button>
+          <button class="vendor-filter" type="button" data-vendor-filter="mehndi" aria-pressed="false">Mehndi</button>
+          <button class="vendor-filter" type="button" data-vendor-filter="wedding" aria-pressed="false">Wedding</button>
+          <button class="vendor-filter" type="button" data-vendor-filter="miscellaneous" aria-pressed="false">Miscellaneous</button>
+        </div>
         <div class="vendor-list" id="vendor-list"></div><div class="empty hidden" id="vendor-empty">No vendor contacts are in the sheet yet.</div>
       </section>
       <section class="panel hidden" id="add-vendor-panel">
         <div class="panel-heading"><h2>Add a vendor</h2><p>Saved directly to the private vendor sheet.</p></div>
         <form class="vendor-form" id="vendor-form">
           <label class="field">Vendor work<input name="work" maxlength="120" placeholder="e.g. Photographer" required></label>
+          <label class="field vendor-event-field">Event or category<select name="event" required>
+            <option value="" selected disabled>Select an event</option>
+            <option value="shubh_aarambh">Shubh Aarambh</option>
+            <option value="engagement">Engagement</option>
+            <option value="haldi">Haldi</option>
+            <option value="mehndi">Mehndi</option>
+            <option value="wedding">Wedding</option>
+            <option value="miscellaneous">Miscellaneous</option>
+          </select></label>
           <label class="field">Name<input name="name" maxlength="120" autocomplete="name" placeholder="Vendor or contact person" required></label>
           <label class="field">Contact number<input name="contact" type="tel" autocomplete="tel" maxlength="30" pattern="[+]?[0-9][0-9 .()-]{5,28}" placeholder="+CountryCode PhoneNumber" required></label>
           <p class="form-hint">Include the country calling code where applicable, for example +91 98765 43210.</p>
           <button class="primary-button" id="save-vendor" type="submit">Save vendor contact</button>
           <p class="status" id="vendor-status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="panel hidden" id="arrangements-panel">
+        <div class="panel-heading"><h2>Arrangements check</h2><p>Open a vendor document or download the original file.</p></div>
+        <div class="arrangement-file-list" id="arrangement-file-list"></div>
+        <div class="empty hidden" id="arrangement-empty">No vendor files have been uploaded yet.</div>
+      </section>
+      <section class="panel hidden" id="vendor-files-panel">
+        <div class="panel-heading"><h2>Vendor files upload</h2><p>Share decor plans, menus, and other arrangements.</p></div>
+        <form id="arrangement-upload-form">
+          <input class="file-picker-hidden" id="arrangement-file-picker" type="file" accept=".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+          <div class="arrangement-dropzone" id="arrangement-dropzone" role="button" tabindex="0" aria-label="Choose or drop PDF and Excel files">
+            <div><span class="dropzone-mark" aria-hidden="true">＋</span><strong>Drop vendor files here</strong><span>or choose PDF, XLS, and XLSX files from your device</span></div>
+          </div>
+          <p class="arrangement-selected-names" id="arrangement-selected-names" aria-live="polite">No files selected.</p>
+          <p class="upload-note">Files up to 30 MB each. Only the filename and links to the Drive file appear in Arrangements Check; file contents are not shown in the manager page.</p>
+          <button class="primary-button" id="arrangement-upload-submit" type="submit" disabled>Upload vendor files</button>
+          <p class="status" id="arrangement-upload-status" aria-live="polite"></p>
         </form>
       </section>
       <p class="status" id="data-status" aria-live="polite"></p><p class="updated" id="updated-at"></p>
@@ -63,6 +125,9 @@
   <script>
     const $ = selector => document.querySelector(selector);
     let sessionToken = '';
+    let vendorRecords = [];
+    let activeVendorFilter = 'all';
+    let selectedArrangementFiles = [];
     function serverCall(method, ...args) {
       return new Promise((resolve, reject) => {
         const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(error => reject(new Error(error.message || 'The request failed.')));
@@ -96,14 +161,57 @@
       $('#guest-empty').classList.toggle('hidden', guests.length > 0);
     }
     function renderVendors(vendors) {
+      vendorRecords = vendors;
+      applyVendorFilter();
+    }
+    function vendorEventKeys(vendor) {
+      const rawEvents = Array.isArray(vendor.events)
+        ? vendor.events
+        : String(vendor.event || '').split(/[|,;]/);
+      const aliases = { 'shubh aarambh': 'shubh_aarambh', engagement: 'engagement', haldi: 'haldi', mehndi: 'mehndi', wedding: 'wedding', miscellaneous: 'miscellaneous' };
+      const keys = rawEvents.map(value => {
+        const normalized = String(value || '').trim().toLowerCase().replace(/_/g, ' ');
+        return aliases[normalized] || 'miscellaneous';
+      }).filter((value, index, all) => all.indexOf(value) === index);
+      return keys.length ? keys : ['miscellaneous'];
+    }
+    function applyVendorFilter() {
       const list = $('#vendor-list'); list.replaceChildren();
+      const vendors = activeVendorFilter === 'all' ? vendorRecords : vendorRecords.filter(vendor => vendorEventKeys(vendor).includes(activeVendorFilter));
+      const eventLabels = { shubh_aarambh: 'Shubh Aarambh', engagement: 'Engagement', haldi: 'Haldi', mehndi: 'Mehndi', wedding: 'Wedding', miscellaneous: 'Miscellaneous' };
       vendors.forEach(vendor => {
         const card = document.createElement('article'); card.className = 'vendor-card';
         appendText(card, 'span', vendor.work).className = 'vendor-work';
+        const events = vendorEventKeys(vendor);
+        events.slice(0, 2).forEach(eventKey => appendText(card, 'span', eventLabels[eventKey] || 'Miscellaneous').className = 'vendor-event-badge');
+        if (events.length > 2) appendText(card, 'span', '+' + (events.length - 2)).className = 'vendor-event-more';
         appendText(card, 'h3', vendor.name); appendText(card, 'p', vendor.contact || 'No contact provided');
         card.append(callButton(vendor.contact)); list.append(card);
       });
-      $('#vendor-empty').classList.toggle('hidden', vendors.length > 0);
+      const empty = $('#vendor-empty');
+      empty.textContent = activeVendorFilter === 'all' ? 'No vendor contacts are in the sheet yet.' : 'No contacts have been added for this event yet.';
+      empty.classList.toggle('hidden', vendors.length > 0);
+      document.querySelectorAll('[data-vendor-filter]').forEach(button => {
+        const active = button.dataset.vendorFilter === activeVendorFilter;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    function renderArrangementFiles(files) {
+      const list = $('#arrangement-file-list');
+      list.replaceChildren();
+      files.forEach(file => {
+        const row = document.createElement('article'); row.className = 'arrangement-file-row';
+        const details = document.createElement('div');
+        const name = document.createElement('a'); name.className = 'arrangement-file-name'; name.href = file.viewUrl; name.target = '_blank'; name.rel = 'noopener noreferrer'; name.textContent = file.name;
+        const meta = document.createElement('span'); meta.className = 'arrangement-file-meta'; meta.textContent = file.updatedAt ? 'Added ' + new Date(file.updatedAt).toLocaleString() : 'Vendor file';
+        details.append(name, meta);
+        const actions = document.createElement('div'); actions.className = 'arrangement-file-actions';
+        const open = document.createElement('a'); open.className = 'arrangement-file-action'; open.href = file.viewUrl; open.target = '_blank'; open.rel = 'noopener noreferrer'; open.textContent = 'Open in Drive';
+        const download = document.createElement('a'); download.className = 'arrangement-file-action'; download.href = file.downloadUrl; download.target = '_blank'; download.rel = 'noopener noreferrer'; download.textContent = 'Download';
+        actions.append(open, download); row.append(details, actions); list.append(row);
+      });
+      $('#arrangement-empty').classList.toggle('hidden', files.length > 0);
     }
     function setView(view) {
       const vendors = view === 'vendors';
@@ -111,6 +219,8 @@
       $('#guest-panel').classList.toggle('hidden', view !== 'guests');
       $('#vendor-panel').classList.toggle('hidden', !vendors);
       $('#add-vendor-panel').classList.toggle('hidden', !addVendor);
+      $('#arrangements-panel').classList.toggle('hidden', view !== 'arrangements');
+      $('#vendor-files-panel').classList.toggle('hidden', view !== 'vendor-files');
       document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
     }
     async function loadData(showMessage) {
@@ -118,7 +228,7 @@
       if (showMessage) status($('#data-status'), 'Refreshing guest and vendor sheets…');
       try {
         const data = await serverCall('managerGetData', sessionToken);
-        renderGuests(data.guests || []); renderVendors(data.vendors || []);
+        renderGuests(data.guests || []); renderVendors(data.vendors || []); renderArrangementFiles(data.arrangementFiles || []);
         $('#updated-at').textContent = 'Last refreshed ' + new Date(data.updatedAt).toLocaleString();
         status($('#data-status'), showMessage ? 'Latest sheet data loaded.' : '');
       } catch (error) {
@@ -143,8 +253,65 @@
       finally { button.disabled = false; }
     });
     document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+    document.querySelectorAll('[data-vendor-filter]').forEach(button => button.addEventListener('click', () => {
+      activeVendorFilter = button.dataset.vendorFilter;
+      applyVendorFilter();
+    }));
     $('#refresh-manager').addEventListener('click', () => loadData(true));
     $('#logout-button').addEventListener('click', () => signOut(true));
+    const arrangementPicker = $('#arrangement-file-picker');
+    const arrangementDropzone = $('#arrangement-dropzone');
+    function setArrangementFiles(fileList) {
+      const files = Array.from(fileList || []);
+      const allowed = files.filter(file => /\.(pdf|xls|xlsx)$/i.test(file.name));
+      const tooLarge = allowed.find(file => file.size > 30 * 1024 * 1024);
+      if (allowed.length !== files.length) {
+        selectedArrangementFiles = [];
+        status($('#arrangement-upload-status'), 'Choose only PDF, XLS, or XLSX files.', true);
+      } else if (tooLarge) {
+        selectedArrangementFiles = [];
+        status($('#arrangement-upload-status'), tooLarge.name + ' is over the 30 MB per-file limit.', true);
+      } else {
+        selectedArrangementFiles = allowed;
+        status($('#arrangement-upload-status'), '');
+      }
+      $('#arrangement-selected-names').textContent = selectedArrangementFiles.length
+        ? selectedArrangementFiles.map(file => file.name).join(' · ')
+        : 'No files selected.';
+      $('#arrangement-upload-submit').disabled = selectedArrangementFiles.length === 0;
+    }
+    arrangementPicker.addEventListener('change', () => setArrangementFiles(arrangementPicker.files));
+    arrangementDropzone.addEventListener('click', () => arrangementPicker.click());
+    arrangementDropzone.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); arrangementPicker.click(); } });
+    arrangementDropzone.addEventListener('dragover', event => { event.preventDefault(); arrangementDropzone.classList.add('is-dragging'); });
+    arrangementDropzone.addEventListener('dragleave', event => { if (!arrangementDropzone.contains(event.relatedTarget)) arrangementDropzone.classList.remove('is-dragging'); });
+    arrangementDropzone.addEventListener('drop', event => { event.preventDefault(); arrangementDropzone.classList.remove('is-dragging'); setArrangementFiles(event.dataTransfer.files); });
+    $('#arrangement-upload-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!selectedArrangementFiles.length) return;
+      const submit = $('#arrangement-upload-submit'); submit.disabled = true;
+      const files = selectedArrangementFiles.slice();
+      try {
+        for (let index = 0; index < files.length; index += 1) {
+          const file = files[index];
+          status($('#arrangement-upload-status'), 'Uploading ' + (index + 1) + ' of ' + files.length + ': ' + file.name);
+          const data = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Could not read ' + file.name + '.'));
+            reader.readAsDataURL(file);
+          });
+          await serverCall('managerUploadArrangementFile', sessionToken, { name: file.name, data: data });
+        }
+        selectedArrangementFiles = []; arrangementPicker.value = '';
+        $('#arrangement-selected-names').textContent = 'No files selected.';
+        await loadData(false);
+        status($('#arrangement-upload-status'), files.length + (files.length === 1 ? ' file uploaded to Drive.' : ' files uploaded to Drive.'));
+      } catch (error) {
+        status($('#arrangement-upload-status'), error.message, true);
+        if (/session/i.test(error.message)) signOut(false);
+      } finally { submit.disabled = selectedArrangementFiles.length === 0; }
+    });
     $('#vendor-form').addEventListener('submit', async event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -152,14 +319,18 @@
       const button = $('#save-vendor'); button.disabled = true;
       status($('#vendor-status'), 'Saving vendor contact…');
       try {
-        await serverCall('managerAddVendor', sessionToken, {
+        const result = await serverCall('managerAddVendor', sessionToken, {
           work: form.elements.work.value,
+          event: form.elements.event.value,
           name: form.elements.name.value,
           contact: form.elements.contact.value
         });
         form.reset();
         await loadData(false);
-        status($('#vendor-status'), 'Vendor contact saved to the sheet.');
+        const message = result && result.updated
+          ? (result.alreadyTagged ? 'This contact was already assigned to ' + result.event + '.' : 'The existing contact now includes ' + result.event + '.')
+          : 'Vendor contact saved to the sheet.';
+        status($('#vendor-status'), message);
       } catch (error) {
         status($('#vendor-status'), error.message, true);
         if (/session/i.test(error.message)) signOut(false);
