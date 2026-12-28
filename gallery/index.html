@@ -81,7 +81,7 @@
             <button class="outline-button gallery-picker-button" id="choose-photo" type="button"><span aria-hidden="true">＋</span> Choose photos</button>
             <button class="outline-button gallery-picker-button" id="take-photo" type="button"><span aria-hidden="true">◉</span> Take a photo</button>
           </div>
-          <input class="visually-hidden" id="gallery-file-picker" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose multiple JPEG, PNG, or WebP photos">
+          <input class="visually-hidden" id="gallery-file-picker" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/x-adobe-dng,.heic,.heif,.dng" multiple aria-label="Choose JPEG, PNG, WebP, HEIC, HEIF, or DNG photos">
           <input class="visually-hidden" id="gallery-camera-picker" type="file" accept="image/*" capture="environment" aria-label="Take a photo with your camera">
           <div class="gallery-selected" id="gallery-selected" hidden>
             <div class="gallery-preview-list" id="gallery-preview-list"></div>
@@ -105,6 +105,6 @@
     <img id="gallery-lightbox-image" alt="Wedding memory">
     <a class="outline-button gallery-lightbox-download" id="gallery-lightbox-download" href="#" target="_blank" rel="noopener">Download original</a>
   </dialog>
-  <script src="../gallery.js?v=20261228-event-collections" defer></script>
+  <script src="../gallery.js?v=20261228-heic-gallery-preview" defer></script>
 </body>
 </html>
