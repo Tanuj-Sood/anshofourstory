@@ -248,7 +248,11 @@
       { id: 'engagement', color: '#9671b8' },
       { id: 'wedding', color: '#b82e3a' }
     ];
-    const eventSections = tones.map(tone => ({ ...tone, section: document.querySelector(`[data-petal-tone="${tone.id}"]`) })).filter(tone => tone.section);
+    // Use the actual document order: the colour sequence follows the events as
+    // they appear on the page (engagement, Haldi, Mehndi, wedding).
+    const eventSections = Array.from(document.querySelectorAll('[data-petal-tone]'))
+      .map(section => ({ ...tones.find(tone => tone.id === section.dataset.petalTone), section }))
+      .filter(tone => tone.color);
     const petals = [];
     for (let i = 0; i < 22; i += 1) {
       const petal = document.createElement('i');
