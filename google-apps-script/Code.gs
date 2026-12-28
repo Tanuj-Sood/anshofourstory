@@ -168,6 +168,16 @@ function doPost(event) {
     console.log('Web app POST received: type=' + String(payload.type || 'unknown') + ', requestId=' + String(payload.requestId || ''));
     if (payload.website) return responsePage(payload.requestId, true);
 
+    if (payload.type === 'gallery_upload_start') {
+      const upload = startGalleryUpload_(payload);
+      console.log('Gallery resumable upload started.');
+      return responsePage(payload.requestId, true, '', upload);
+    }
+    if (payload.type === 'gallery_upload_chunk') {
+      const upload = receiveGalleryUploadChunk_(payload);
+      console.log('Gallery upload chunk handled; nextByte=' + String(upload.nextByte || 'complete'));
+      return responsePage(payload.requestId, true, '', upload);
+    }
     if (payload.type === 'gallery_upload') {
       const upload = saveGalleryUpload_(payload);
       console.log('Gallery upload saved to Drive and review sheet.');
@@ -828,10 +838,11 @@ function summarizeWhatsAppError(error) {
 // The DeepSeek key stays in Script Properties and is never exposed to the browser.
 const GALLERY = {
   uploadFolderId: '14XIrPTY2WawzLQxNEZK_W0f3fqx9F46O',
+  previewFolderId: '1Ni9JOKo0lSGcKyXiJjX4K-fOebILLhWv',
   reviewSheetId: '1bg_yZbmuASVI5cJ9sbx-xEPIOjy6hkwn3LFWOIzCuDo',
   approvedSheetId: '11fRMuekURdco9aPu_bl-tC3yiiBKf9VyUaUnEfFUtZw',
   reviewHeaders: ['Submitted At', 'Uploader Name', 'Drive File ID', 'File Name', 'MIME Type', 'Category', 'Status', 'Reason', 'Reviewed At', 'Review Token', 'Preview File ID', 'Review Attempts'],
-  approvedHeaders: ['Approved At', 'Drive File ID', 'Alt Text', 'MIME Type', 'Category'],
+  approvedHeaders: ['Approved At', 'Drive File ID', 'Alt Text', 'MIME Type', 'Category', 'Gallery Preview File ID'],
   events: { shubh_aarambh: 'Shubh Aarambh', engagement: 'Engagement', haldi: 'Haldi', mehndi: 'Mehndi', wedding: 'Wedding' },
   model: 'deepseek-flash',
   apiUrl: 'https://api.deepseek.com/chat/completions'
@@ -841,6 +852,7 @@ function galleryConfig_() {
   const props = PropertiesService.getScriptProperties();
   return {
     folderId: GALLERY.uploadFolderId,
+    previewFolderId: GALLERY.previewFolderId,
     reviewSheetId: GALLERY.reviewSheetId,
     approvedSheetId: GALLERY.approvedSheetId,
     deepseekKey: String(props.getProperty(MODERATION.apiKeyProperty) || '').trim()
@@ -852,10 +864,12 @@ function setupGallery() {
   const review = gallerySheet_(config.reviewSheetId, GALLERY.reviewHeaders);
   const approved = gallerySheet_(config.approvedSheetId, GALLERY.approvedHeaders);
   const folder = DriveApp.getFolderById(config.folderId);
+  const previewFolder = DriveApp.getFolderById(config.previewFolderId);
   ensureGalleryReviewTrigger_();
   return {
     ready: true,
     uploadFolder: folder.getName(),
+    previewFolder: previewFolder.getName(),
     reviewSheet: review.getParent().getName(),
     approvedSheet: approved.getParent().getName()
   };
@@ -886,9 +900,12 @@ function saveGalleryUpload_(payload) {
   const consent = String(payload.galleryConsent || '').toLowerCase() === 'yes';
   if (!consent) throw new Error('Please confirm the photo sharing and AI review notice.');
   const mimeType = String(payload.mimeType || '').toLowerCase();
-  const extensions = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
-  if (!extensions[mimeType]) throw new Error('Upload a JPEG, PNG, or WebP photo.');
-  const match = String(payload.imageData || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+  const extensions = {
+    'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp',
+    'image/heic': '.heic', 'image/heif': '.heif', 'image/x-adobe-dng': '.dng'
+  };
+  if (!extensions[mimeType]) throw new Error('Upload a JPEG, PNG, WebP, HEIC, HEIF, or DNG photo.');
+  const match = String(payload.imageData || '').match(/^data:(image\/(?:jpeg|png|webp|heic|heif|x-adobe-dng));base64,([A-Za-z0-9+/=]+)$/i);
   if (!match || match[1].toLowerCase() !== mimeType) throw new Error('The selected image could not be read. Please choose another photo.');
   const uploader = cleanText(payload.uploaderName, 100, 'Name', false);
   const category = galleryEventName_(payload.category);
@@ -908,6 +925,165 @@ function saveGalleryUpload_(payload) {
     'Review Token': reviewToken, 'Preview File ID': '', 'Review Attempts': 0
   });
   return { fileId: file.getId(), reviewToken: reviewToken };
+}
+
+function startGalleryUpload_(payload) {
+  cleanupExpiredGalleryUploads_();
+  const config = galleryConfig_();
+  if (String(payload.galleryConsent || '').toLowerCase() !== 'yes') throw new Error('Please confirm the photo sharing and AI review notice.');
+  const mimeType = String(payload.mimeType || '').toLowerCase();
+  const extensions = {
+    'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp',
+    'image/heic': '.heic', 'image/heif': '.heif', 'image/x-adobe-dng': '.dng'
+  };
+  if (!extensions[mimeType]) throw new Error('Upload a JPEG, PNG, WebP, HEIC, HEIF, or DNG photo.');
+  const totalBytes = Number(payload.totalBytes);
+  if (!Number.isSafeInteger(totalBytes) || totalBytes < 1) throw new Error('The selected photo size is invalid.');
+  const uploader = cleanText(payload.uploaderName, 100, 'Name', false);
+  const category = galleryEventName_(payload.category);
+  const uploadId = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const fileName = 'wedding-gallery-' + Utilities.getUuid().replace(/-/g, '') + extensions[mimeType];
+  const reviewToken = Utilities.getUuid() + Utilities.getUuid();
+  const sessionResponse = UrlFetchApp.fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size',
+    {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: {
+        Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+        'X-Upload-Content-Type': mimeType,
+        'X-Upload-Content-Length': String(totalBytes)
+      },
+      payload: JSON.stringify({ name: fileName, mimeType: mimeType, parents: [config.folderId] })
+    }
+  );
+  const sessionCode = sessionResponse.getResponseCode();
+  const sessionHeaders = sessionResponse.getAllHeaders();
+  const sessionUrl = String(sessionHeaders.Location || sessionHeaders.location || '');
+  if (sessionCode < 200 || sessionCode >= 300 || !sessionUrl) {
+    throw new Error('Google Drive could not start the large photo upload (' + sessionCode + ').');
+  }
+  const state = {
+    sessionUrl: sessionUrl, mimeType: mimeType, totalBytes: totalBytes,
+    nextByte: 0, fileName: fileName, uploader: safeCell(uploader), category: category,
+    reviewToken: reviewToken, folderId: config.folderId, createdAt: Date.now()
+  };
+  PropertiesService.getScriptProperties().setProperty('GALLERY_UPLOAD_' + uploadId, JSON.stringify(state));
+  return { uploadToken: uploadId, nextByte: 0, chunkBytes: 3 * 1024 * 1024 };
+}
+
+function receiveGalleryUploadChunk_(payload) {
+  const uploadId = String(payload.uploadToken || '').trim();
+  if (!/^[a-f0-9]{64}$/i.test(uploadId)) throw new Error('The large photo upload session is invalid.');
+  const key = 'GALLERY_UPLOAD_' + uploadId;
+  const properties = PropertiesService.getScriptProperties();
+  const stored = properties.getProperty(key);
+  if (!stored) throw new Error('The large photo upload session expired. Please select the photo again.');
+  const state = JSON.parse(stored);
+  const requestedStart = Number(payload.startByte);
+  const totalBytes = Number(payload.totalBytes);
+  if (!Number.isSafeInteger(requestedStart) || totalBytes !== state.totalBytes) throw new Error('The photo upload chunk details do not match the upload session.');
+
+  if (requestedStart !== state.nextByte) {
+    const remoteState = getGalleryUploadOffset_(state);
+    if (remoteState.fileId) {
+      properties.deleteProperty(key);
+      return remoteState;
+    }
+    state.nextByte = remoteState.nextByte;
+    properties.setProperty(key, JSON.stringify(state));
+    return { nextByte: state.nextByte };
+  }
+
+  const encoded = String(payload.chunkData || '');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded) || encoded.length > 4 * 1024 * 1024 + 8) throw new Error('The photo upload chunk is invalid or too large.');
+  const bytes = Utilities.base64Decode(encoded);
+  if (!bytes.length || requestedStart + bytes.length > totalBytes) throw new Error('The photo upload chunk has an invalid size.');
+  if (requestedStart === 0 && !hasExpectedImageSignature_(bytes, state.mimeType)) throw new Error('The file contents do not match a supported image type.');
+  const lastByte = requestedStart + bytes.length - 1;
+  const response = UrlFetchApp.fetch(state.sessionUrl, {
+    method: 'put', contentType: state.mimeType, payload: bytes, muteHttpExceptions: true, followRedirects: false,
+    headers: {
+      Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+      'Content-Range': 'bytes ' + requestedStart + '-' + lastByte + '/' + totalBytes
+    }
+  });
+  const code = response.getResponseCode();
+  if (code === 308) {
+    const responseHeaders = response.getAllHeaders();
+    const range = String(responseHeaders.Range || responseHeaders.range || '');
+    const rangeMatch = range.match(/bytes=0-(\d+)/i);
+    const nextByte = rangeMatch ? Number(rangeMatch[1]) + 1 : 0;
+    if (nextByte <= requestedStart || nextByte > totalBytes) throw new Error('Google Drive did not confirm the uploaded photo chunk.');
+    state.nextByte = nextByte;
+    properties.setProperty(key, JSON.stringify(state));
+    return { nextByte: nextByte };
+  }
+  if (code < 200 || code >= 300) {
+    const detail = String(response.getContentText() || '').slice(0, 240);
+    throw new Error('Google Drive rejected a photo upload chunk (' + code + '). ' + detail);
+  }
+  const driveFile = JSON.parse(response.getContentText() || '{}');
+  const result = finishGalleryUpload_(driveFile.id, state);
+  properties.deleteProperty(key);
+  return result;
+}
+
+function getGalleryUploadOffset_(state) {
+  const response = UrlFetchApp.fetch(state.sessionUrl, {
+    method: 'put', payload: '', muteHttpExceptions: true, followRedirects: false,
+    headers: {
+      Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+      'Content-Range': 'bytes */' + state.totalBytes
+    }
+  });
+  const code = response.getResponseCode();
+  if (code === 308) {
+    const headers = response.getAllHeaders();
+    const range = String(headers.Range || headers.range || '');
+    const match = range.match(/bytes=0-(\d+)/i);
+    return { nextByte: match ? Number(match[1]) + 1 : 0 };
+  }
+  if (code >= 200 && code < 300) {
+    const driveFile = JSON.parse(response.getContentText() || '{}');
+    return finishGalleryUpload_(driveFile.id, state);
+  }
+  throw new Error('Could not resume the photo upload with Google Drive (' + code + ').');
+}
+
+function cleanupExpiredGalleryUploads_() {
+  const properties = PropertiesService.getScriptProperties();
+  const all = properties.getProperties();
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  Object.keys(all).forEach(key => {
+    if (key.indexOf('GALLERY_UPLOAD_') !== 0) return;
+    try {
+      const state = JSON.parse(all[key]);
+      if (!state.createdAt || Number(state.createdAt) < cutoff) properties.deleteProperty(key);
+    } catch (_) {
+      properties.deleteProperty(key);
+    }
+  });
+}
+
+function finishGalleryUpload_(driveFileId, state) {
+  if (!driveFileId) throw new Error('Google Drive completed the upload without returning a file ID.');
+  const file = DriveApp.getFileById(driveFileId);
+  if (!galleryFileIsInFolder_(file, state.folderId)) throw new Error('The uploaded photo was not saved in the gallery folder.');
+  const reviewSheet = gallerySheet_(GALLERY.reviewSheetId, GALLERY.reviewHeaders);
+  const existingRow = findGalleryReviewRow_(reviewSheet, file.getId());
+  if (existingRow) {
+    const headers = reviewSheet.getRange(1, 1, 1, reviewSheet.getLastColumn()).getDisplayValues()[0].map(value => String(value).trim());
+    const tokenColumn = headers.indexOf('Review Token') + 1;
+    const existingToken = tokenColumn > 0 ? String(reviewSheet.getRange(existingRow, tokenColumn).getValue() || '') : '';
+    if (existingToken) return { fileId: file.getId(), reviewToken: existingToken };
+  }
+  appendGalleryReviewRow_(reviewSheet, {
+    'Submitted At': new Date(), 'Uploader Name': state.uploader, 'Drive File ID': file.getId(),
+    'File Name': state.fileName, 'MIME Type': state.mimeType, 'Category': state.category,
+    'Status': 'Awaiting review copy', 'Review Token': state.reviewToken,
+    'Preview File ID': '', 'Review Attempts': 0
+  });
+  return { fileId: file.getId(), reviewToken: state.reviewToken };
 }
 
 function queueGalleryReview_(payload) {
@@ -937,7 +1113,7 @@ function queueGalleryReview_(payload) {
   const previewBytes = Utilities.base64Decode(previewMatch[2]);
   if (!previewBytes.length || !hasExpectedImageSignature_(previewBytes, previewMime)) throw new Error('The temporary review copy is not a valid image. Please try again.');
   const previewExtension = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }[previewMime];
-  const previewFile = DriveApp.getFolderById(config.folderId).createFile(
+  const previewFile = DriveApp.getFolderById(config.previewFolderId).createFile(
     Utilities.newBlob(previewBytes, previewMime, 'gallery-review-' + fileId + previewExtension)
   );
   setGalleryReviewFields_(sheet, rowNumber, { Status: 'Pending review', 'Preview File ID': previewFile.getId() });
@@ -984,26 +1160,28 @@ function processGalleryReviewQueue() {
         const original = DriveApp.getFileById(fileId);
         if (!galleryFileIsInFolder_(original, config.folderId)) throw new Error('Original photo is not in the private gallery upload folder.');
         const preview = DriveApp.getFileById(previewId);
-        if (!galleryFileIsInFolder_(preview, config.folderId)) throw new Error('Review copy is not in the private gallery upload folder.');
+        if (!galleryFileIsInFolder_(preview, config.previewFolderId) && !galleryFileIsInFolder_(preview, config.folderId)) throw new Error('Review copy is not in the gallery preview folder.');
         const previewMime = preview.getMimeType();
         const previewBase64 = Utilities.base64Encode(preview.getBlob().getBytes());
         const verdict = moderateGalleryImage_(previewBase64, previewMime, config.deepseekKey);
         const reviewedAt = new Date();
         if (verdict.status === 'approved') {
           original.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+          preview.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
           const approvedSheet = gallerySheet_(config.approvedSheetId, GALLERY.approvedHeaders);
           const categoryIndex = col('Category');
           appendGalleryRow_(approvedSheet, {
             'Approved At': reviewedAt, 'Drive File ID': original.getId(),
             'Alt Text': 'A guest photo from Anchita and Suyash’s ' + (categoryIndex >= 0 ? values[i][categoryIndex] : 'wedding') + ' celebrations',
-            'MIME Type': original.getMimeType(), 'Category': categoryIndex >= 0 ? values[i][categoryIndex] : 'Wedding'
+            'MIME Type': original.getMimeType(), 'Category': categoryIndex >= 0 ? values[i][categoryIndex] : 'Wedding',
+            'Gallery Preview File ID': preview.getId()
           });
         }
         setGalleryReviewFields_(sheet, rowNumber, {
           Status: verdict.status === 'approved' ? 'Approved' : 'Rejected',
           Reason: safeCell(verdict.reason), 'Reviewed At': reviewedAt, 'Preview File ID': '', 'Review Token': ''
         });
-        preview.setTrashed(true);
+        if (verdict.status !== 'approved') preview.setTrashed(true);
       } catch (error) {
         const terminal = attempts >= 3;
         setGalleryReviewFields_(sheet, rowNumber, {
@@ -1083,12 +1261,16 @@ function reviewGalleryUpload_(payload) {
   if (verdict.status === 'approved') {
     // Only an approved individual file becomes visible to the public gallery.
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const previewFile = DriveApp.getFolderById(config.previewFolderId).createFile(
+      Utilities.newBlob(Utilities.base64Decode(previewMatch[2]), previewMatch[1].toLowerCase(), 'gallery-display-' + fileId + '.jpg')
+    );
+    previewFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     const approvedSheet = gallerySheet_(config.approvedSheetId, GALLERY.approvedHeaders);
     const category = categoryColumn > 0 ? String(reviewSheet.getRange(rowNumber, categoryColumn).getDisplayValue() || 'Wedding') : 'Wedding';
     appendGalleryRow_(approvedSheet, {
       'Approved At': reviewedAt, 'Drive File ID': file.getId(),
       'Alt Text': 'A guest photo from Anchita and Suyash’s ' + category + ' celebrations',
-      'MIME Type': file.getMimeType(), 'Category': category
+      'MIME Type': file.getMimeType(), 'Category': category, 'Gallery Preview File ID': previewFile.getId()
     });
     setGalleryReviewFields_(reviewSheet, rowNumber, { Status: 'Approved', Reason: verdict.reason, 'Reviewed At': reviewedAt });
   } else {
@@ -1168,10 +1350,12 @@ function readApprovedGallery_(callback) {
     if (values.length > 1) {
       const headers = values[0].map(value => String(value).trim());
       const fileColumn = headers.indexOf('Drive File ID');
+      const previewColumn = headers.indexOf('Gallery Preview File ID');
       const altColumn = headers.indexOf('Alt Text');
       const categoryColumn = headers.indexOf('Category');
       result.photos = values.slice(1).map(row => ({
         id: String(row[fileColumn] || '').trim(),
+        displayId: previewColumn >= 0 ? String(row[previewColumn] || row[fileColumn] || '').trim() : String(row[fileColumn] || '').trim(),
         alt: String(row[altColumn] || 'A guest photo from the wedding celebrations').trim(),
         category: galleryEventKey_(categoryColumn >= 0 ? row[categoryColumn] : 'Wedding')
       })).filter(photo => photo.id).reverse();
@@ -1204,6 +1388,20 @@ function hasExpectedImageSignature_(bytes, mimeType) {
   if (mimeType === 'image/png') return bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => byte(index) === value);
   if (mimeType === 'image/webp') return bytes.length >= 12 && byte(0) === 82 && byte(1) === 73 && byte(2) === 70 && byte(3) === 70
     && byte(8) === 87 && byte(9) === 69 && byte(10) === 66 && byte(11) === 80;
+  if (mimeType === 'image/heic' || mimeType === 'image/heif') {
+    if (bytes.length < 12 || byte(4) !== 102 || byte(5) !== 116 || byte(6) !== 121 || byte(7) !== 112) return false;
+    const brands = [];
+    for (let i = 8; i + 3 < Math.min(bytes.length, 40); i += 1) {
+      const brand = String.fromCharCode(byte(i), byte(i + 1), byte(i + 2), byte(i + 3));
+      if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].indexOf(brand) >= 0) brands.push(brand);
+    }
+    return brands.length > 0;
+  }
+  if (mimeType === 'image/x-adobe-dng') return bytes.length >= 8
+    && ((byte(0) === 73 && byte(1) === 73 && byte(2) === 42 && byte(3) === 0)
+      || (byte(0) === 77 && byte(1) === 77 && byte(2) === 0 && byte(3) === 42)
+      || (byte(0) === 73 && byte(1) === 73 && byte(2) === 43 && byte(3) === 0)
+      || (byte(0) === 77 && byte(1) === 77 && byte(2) === 0 && byte(3) === 43));
   return false;
 }
 

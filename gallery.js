@@ -17,14 +17,12 @@
   const lightbox = document.getElementById('gallery-lightbox');
   const lightboxImage = document.getElementById('gallery-lightbox-image');
   const lightboxDownload = document.getElementById('gallery-lightbox-download');
-  lightboxImage.addEventListener('error', () => {
-    if (lightboxImage.dataset.fallbackTried === 'true') return;
-    lightboxImage.dataset.fallbackTried = 'true';
-    const id = lightboxImage.dataset.driveFileId;
-    if (id) lightboxImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000';
-  });
+  lightboxImage.addEventListener('error', () => advanceDriveImageSource(lightboxImage));
   let selectedPhotos = [];
   let postCounter = 0;
+  let heicConverterPromise = null;
+  let rawDecoderPromise = null;
+  const GALLERY_UPLOAD_CHUNK_BYTES = 3 * 1024 * 1024;
 
   document.getElementById('choose-photo').addEventListener('click', () => picker.click());
   document.getElementById('take-photo').addEventListener('click', () => cameraPicker.click());
@@ -89,24 +87,26 @@
     if (!files.length) return;
     showStatus('Preparing ' + files.length + (files.length === 1 ? ' photo' : ' photos') + ' for review…');
     for (const file of files) {
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type.toLowerCase())) {
-        showStatus('Please choose JPEG, PNG, or WebP photos. iPhone HEIC photos need to be saved as JPEG first.', true);
+      const mimeType = originalImageMime(file);
+      if (!mimeType) {
+        showStatus('Choose a JPEG, PNG, WebP, HEIC, HEIF, or DNG photo.', true);
         continue;
       }
       try {
-        const photo = { file, preview: await makeReviewPreview(file), uploaded: null, queued: false, objectUrl: URL.createObjectURL(file) };
+        const photo = { file, mimeType, preview: await makeReviewPreview(file, mimeType), uploaded: null, queued: false };
         selectedPhotos.push(photo);
         const item = document.createElement('div');
         item.className = 'gallery-selected-item';
         const image = document.createElement('img');
-        image.src = photo.objectUrl;
+        image.src = photo.preview;
         image.alt = 'Preview of ' + (file.name || 'selected photo');
         const label = document.createElement('strong');
         label.textContent = file.name || 'Selected photo';
         item.append(image, label);
         previewList.appendChild(item);
       } catch (_) {
-        showStatus('A photo could not be prepared for review. Try JPEG, PNG, or WebP files.', true);
+        const detail = _ && _.message ? ' ' + String(_.message).slice(0, 180) : '';
+        showStatus('Could not prepare ' + (file.name || 'this photo') + ' for review.' + detail, true);
       }
     }
     selectedPanel.hidden = !selectedPhotos.length;
@@ -115,7 +115,6 @@
   }
 
   function clearPhoto(clearStatus = true) {
-    selectedPhotos.forEach(photo => URL.revokeObjectURL(photo.objectUrl));
     selectedPhotos = [];
     previewList.replaceChildren();
     picker.value = '';
@@ -130,13 +129,66 @@
     status.classList.toggle('is-error', Boolean(isError));
   }
 
-  function readFileAsDataUrl(file) {
+  function driveImageSources(id, size, fallbackId) {
+    const ids = [id];
+    if (fallbackId && fallbackId !== id) ids.push(fallbackId);
+    return ids.flatMap(fileId => {
+      const encodedId = encodeURIComponent(fileId);
+      return [
+        'https://drive.google.com/thumbnail?id=' + encodedId + '&sz=' + size,
+        'https://lh3.googleusercontent.com/d/' + encodedId + '=' + size,
+        'https://drive.google.com/uc?export=view&id=' + encodedId
+      ];
+    });
+  }
+
+  function setDriveImageSource(image, id, size, fallbackId) {
+    const sources = driveImageSources(id, size, fallbackId);
+    image.dataset.driveImageSources = JSON.stringify(sources);
+    image.dataset.driveImageSourceIndex = '0';
+    image.src = sources[0];
+  }
+
+  function advanceDriveImageSource(image) {
+    let sources = [];
+    try { sources = JSON.parse(image.dataset.driveImageSources || '[]'); } catch (_) {}
+    const nextIndex = Number(image.dataset.driveImageSourceIndex || 0) + 1;
+    if (nextIndex < sources.length) {
+      image.dataset.driveImageSourceIndex = String(nextIndex);
+      image.src = sources[nextIndex];
+      return;
+    }
+    image.alt = 'This photo is temporarily unavailable.';
+    image.classList.add('is-unavailable');
+    const cardButton = image.closest('.gallery-photo');
+    if (cardButton) cardButton.classList.add('is-unavailable');
+  }
+
+  function readFileAsDataUrl(file, mimeType) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        const comma = dataUrl.indexOf(',');
+        if (comma < 0) { reject(new Error('Could not read the selected image.')); return; }
+        resolve('data:' + mimeType + ';base64,' + dataUrl.slice(comma + 1));
+      };
       reader.onerror = () => reject(reader.error || new Error('Could not read the selected image.'));
       reader.readAsDataURL(file);
     });
+  }
+
+  function originalImageMime(file) {
+    const type = String(file.type || '').toLowerCase();
+    const extension = String(file.name || '').toLowerCase().match(/\.([^.]+)$/);
+    const ext = extension ? extension[1] : '';
+    if (type === 'image/jpeg' || ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+    if (type === 'image/png' || ext === 'png') return 'image/png';
+    if (type === 'image/webp' || ext === 'webp') return 'image/webp';
+    if (type === 'image/heic' || type === 'image/heic-sequence' || ext === 'heic') return 'image/heic';
+    if (type === 'image/heif' || type === 'image/heif-sequence' || ext === 'heif') return 'image/heif';
+    if (type === 'image/x-adobe-dng' || type === 'image/dng' || ext === 'dng') return 'image/x-adobe-dng';
+    return '';
   }
 
   async function loadImage(file) {
@@ -150,8 +202,81 @@
     });
   }
 
-  async function makeReviewPreview(file) {
-    const image = await loadImage(file);
+  async function convertHeicToJpeg(file) {
+    if (!heicConverterPromise) {
+      heicConverterPromise = new Promise((resolve, reject) => {
+        if (window.HeicTo) { resolve(window.HeicTo); return; }
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
+        script.async = true;
+        script.onload = () => window.HeicTo ? resolve(window.HeicTo) : reject(new Error('HEIC decoder did not load.'));
+        script.onerror = () => reject(new Error('HEIC decoder could not be loaded.'));
+        document.head.appendChild(script);
+      });
+    }
+    const convert = await heicConverterPromise;
+    return convert({ blob: file, type: 'image/jpeg', quality: 0.94 });
+  }
+
+  async function convertDngToJpeg(file) {
+    if (!rawDecoderPromise) {
+      // LibRaw creates a module Worker. Keep the decoder and its worker on this
+      // site's origin; browsers reject cross-origin Worker() URLs.
+      const decoderUrl = new URL('/assets/vendor/libraw-wasm/index.js', window.location.origin).href;
+      rawDecoderPromise = import(decoderUrl)
+        .then(module => module.default)
+        .catch(error => { rawDecoderPromise = null; throw error; });
+    }
+    const LibRaw = await rawDecoderPromise;
+    const decoder = new LibRaw();
+    try {
+      await decoder.open(new Uint8Array(await file.arrayBuffer()), { halfSize: true, outputColor: 1, userFlip: -1 });
+      let decoded;
+      try {
+        decoded = await decoder.imageData();
+      } catch (decodeError) {
+        const embedded = await decoder.thumbnailData();
+        if (embedded && embedded.format === 'jpeg' && embedded.data && embedded.data.length) {
+          return new Blob([embedded.data], { type: 'image/jpeg' });
+        }
+        throw decodeError;
+      }
+      if (!decoded) {
+        const embedded = await decoder.thumbnailData();
+        if (embedded && embedded.format === 'jpeg' && embedded.data && embedded.data.length) {
+          return new Blob([embedded.data], { type: 'image/jpeg' });
+        }
+        throw new Error('The DNG did not contain a usable photo preview.');
+      }
+      const width = Number(decoded.width), height = Number(decoded.height), channels = Number(decoded.colors || 3);
+      const pixels = decoded.data;
+      if (!width || !height || !pixels || (channels !== 3 && channels !== 4)) throw new Error('DNG decoder returned an unsupported image.');
+      const rgba = new Uint8ClampedArray(width * height * 4);
+      const sixteenBit = Number(decoded.bits || (pixels instanceof Uint16Array ? 16 : 8)) > 8;
+      const scale = value => sixteenBit ? Math.round(value / 257) : value;
+      for (let source = 0, target = 0; source < width * height * channels; source += channels, target += 4) {
+        rgba[target] = scale(pixels[source]);
+        rgba[target + 1] = scale(pixels[source + 1]);
+        rgba[target + 2] = scale(pixels[source + 2]);
+        rgba[target + 3] = channels === 4 ? scale(pixels[source + 3]) : 255;
+      }
+      const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+      const context = canvas.getContext('2d', { alpha: false });
+      if (!context) throw new Error('Canvas unavailable.');
+      const imageData = context.createImageData(width, height);
+      imageData.data.set(rgba);
+      context.putImageData(imageData, 0, 0);
+      return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not encode the DNG review copy.')), 'image/jpeg', 0.94));
+    } finally {
+      if (decoder && typeof decoder.dispose === 'function') decoder.dispose();
+    }
+  }
+
+  async function makeReviewPreview(file, mimeType) {
+    let imageSource = file;
+    if (mimeType === 'image/heic' || mimeType === 'image/heif') imageSource = await convertHeicToJpeg(file);
+    if (mimeType === 'image/x-adobe-dng') imageSource = await convertDngToJpeg(file);
+    const image = await loadImage(imageSource);
     let longestEdge = 1800;
     let quality = 0.86;
     let dataUrl = '';
@@ -186,19 +311,44 @@
       for (let index = 0; index < total; index++) {
         const photo = selectedPhotos[index];
         if (photo.queued) continue;
-        showStatus('Uploading and queuing photo ' + (index + 1) + ' of ' + total + '. Keep this page open until uploads finish…');
         if (!photo.uploaded) {
-          const originalData = await readFileAsDataUrl(photo.file);
-          photo.uploaded = await postToAppsScript({
-            type: 'gallery_upload',
-            website: form.elements.website.value,
-            galleryConsent: 'yes',
-            category: eventSelect.value,
-            uploaderName: document.getElementById('gallery-name').value.trim(),
-            mimeType: photo.file.type.toLowerCase(),
-            imageData: originalData
-          });
+          if (!photo.uploadState) {
+            photo.uploadState = await postToAppsScript({
+              type: 'gallery_upload_start',
+              website: form.elements.website.value,
+              galleryConsent: 'yes',
+              category: eventSelect.value,
+              uploaderName: document.getElementById('gallery-name').value.trim(),
+              mimeType: photo.mimeType,
+              totalBytes: photo.file.size
+            });
+          }
+          while (photo.uploadState.nextByte < photo.file.size) {
+            const start = photo.uploadState.nextByte;
+            const end = Math.min(start + GALLERY_UPLOAD_CHUNK_BYTES, photo.file.size);
+            const chunkData = await readFileAsDataUrl(photo.file.slice(start, end), photo.mimeType);
+            const chunkBase64 = chunkData.slice(chunkData.indexOf(',') + 1);
+            showStatus('Uploading photo ' + (index + 1) + ' of ' + total + ' · ' + Math.floor((start / photo.file.size) * 100) + '% complete. Keep this page open…');
+            const chunkResult = await postToAppsScript({
+              type: 'gallery_upload_chunk',
+              uploadToken: photo.uploadState.uploadToken,
+              startByte: start,
+              totalBytes: photo.file.size,
+              chunkData: chunkBase64
+            });
+            if (chunkResult.fileId) {
+              photo.uploaded = chunkResult;
+              photo.uploadState = null;
+              break;
+            }
+            photo.uploadState.nextByte = Number(chunkResult.nextByte);
+            if (!Number.isFinite(photo.uploadState.nextByte) || photo.uploadState.nextByte <= start) {
+              throw new Error('The upload did not advance. Please retry; completed chunks will be resumed.');
+            }
+          }
+          if (!photo.uploaded) throw new Error('The original upload did not finish. Please retry to resume it.');
         }
+        showStatus('Original uploaded. Queuing photo ' + (index + 1) + ' of ' + total + ' for review…');
         await postToAppsScript({
           type: 'gallery_queue_review',
           fileId: photo.uploaded.fileId,
@@ -352,16 +502,17 @@
   }
 
   function createPhotoCard(photo) {
+    const displayId = photo.displayId || photo.id;
     const button = document.createElement('button');
     button.className = 'gallery-photo';
     button.type = 'button';
     button.setAttribute('aria-label', 'Open wedding photo');
     const image = document.createElement('img');
-    image.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photo.id) + '&sz=w1000';
+    setDriveImageSource(image, displayId, 'w1000', photo.id);
     image.alt = photo.alt || 'A memory from the wedding celebrations';
     image.loading = 'lazy';
     image.decoding = 'async';
-    image.addEventListener('error', () => { image.alt = 'This photo is temporarily unavailable.'; button.classList.add('is-unavailable'); });
+    image.addEventListener('error', () => advanceDriveImageSource(image));
     button.appendChild(image);
 
     const card = document.createElement('div');
@@ -376,9 +527,7 @@
     download.setAttribute('aria-label', 'Download full-quality original photo');
     card.appendChild(download);
     button.addEventListener('click', () => {
-      lightboxImage.dataset.driveFileId = photo.id;
-      lightboxImage.dataset.fallbackTried = 'false';
-      lightboxImage.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photo.id) + '&sz=w1600';
+      setDriveImageSource(lightboxImage, displayId, 'w1600', photo.id);
       lightboxImage.alt = photo.alt || 'A memory from the wedding celebrations';
       lightboxDownload.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(photo.id);
       lightbox.showModal();
