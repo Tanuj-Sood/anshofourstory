@@ -103,6 +103,66 @@ const EVENT_TRIGGERS = {
   phera_start: 'Phera start trigger'
 };
 
+// Approved Utility templates (Meta, 25 Dec 2026). Event templates take two
+// body variables: {{1}} guest name, {{2}} venue-directions map link.
+// The per-trigger mapping below always wins for event sends; the old single
+// WA_TEMPLATE_NAME property / Marketing template is no longer used.
+const WA_EVENT_TEMPLATES = {
+  haldi: 'haldi_reminder_update',
+  haldi_about_to_start: 'haldi_starting_update',
+  mehndi: 'mehndi_reminder_update',
+  mehndi_about_to_start: 'mehndi_starting_update',
+  engagement: 'engagement_reminder_update',
+  engagement_about_to_start: 'engagement_starting_update',
+  wedding: 'wedding_reminder_update',
+  wedding_about_to_start: 'wedding_starting_update',
+  phera_start: 'phera_starting_update'
+};
+// Signup template takes one body variable: {{1}} guest name.
+const WA_SIGNUP_TEMPLATE_DEFAULT = 'rsvp_updates_confirmation';
+// Retired Marketing templates: ignore these if they are still sitting in
+// Script Properties or an old admin form, so they can never be sent again.
+const WA_RETIRED_TEMPLATES = ['wedding_event_update', 'event_updates_signup_thanks', 'wedding_event_update_util'];
+
+function resolveSignupTemplate_(requested) {
+  const name = String(requested || '').trim();
+  return (!name || WA_RETIRED_TEMPLATES.indexOf(name) >= 0) ? WA_SIGNUP_TEMPLATE_DEFAULT : name;
+}
+
+// Normalize to full international digits for WhatsApp: strips spaces/+/
+// punctuation, drops a leading 0 trunk prefix, adds 91 to a bare 10-digit
+// Indian mobile. Returns '' when the number is implausible (not 11-15
+// digits after normalization, or an Indian number that is not a mobile).
+function normalizeWhatsAppPhone(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (digits.indexOf('00') === 0) digits = digits.slice(2);
+  if (digits.length === 11 && digits.charAt(0) === '0') digits = digits.slice(1);
+  if (digits.length === 10) digits = '91' + digits;
+  if (digits.length < 11 || digits.length > 15) return '';
+  if (digits.charAt(0) === '0') return '';
+  if (digits.indexOf('91') === 0 && digits.length === 12 && !/^[6-9]/.test(digits.slice(2))) return '';
+  return digits;
+}
+
+function maskPhone_(digits) {
+  const value = String(digits || '');
+  return value.length > 4 ? '***' + value.slice(-4) : '***';
+}
+
+// One send per normalized number per trigger; first row for a number wins.
+function dedupeWhatsAppRecipients(records) {
+  const seen = {};
+  const unique = [];
+  let duplicates = 0;
+  records.forEach(record => {
+    const key = normalizeWhatsAppPhone(record.phone) || ('raw:' + String(record.phone || '').replace(/\D/g, ''));
+    if (seen[key]) { duplicates += 1; return; }
+    seen[key] = true;
+    unique.push(record);
+  });
+  return { recipients: unique, duplicatesSkipped: duplicates };
+}
+
 function doGet(event) {
   if (event && event.parameter && event.parameter.action === 'list_gallery') {
     return readApprovedGallery_(event.parameter.callback);
@@ -209,10 +269,14 @@ function saveRsvp(payload) {
   if (consent === 'yes' && whatsappConsent !== 'yes' && whatsappConsent !== 'no') throw new Error('Choose whether to receive WhatsApp updates.');
 
   const email = cleanText(payload.email, 254, 'Email', consent === 'yes');
-  const phone = cleanText(payload.phone, 30, 'Phone', consent === 'yes');
+  const rawPhone = cleanText(payload.phone, 30, 'Phone', consent === 'yes');
   const message = cleanText(payload.message, 2000, 'Message', false);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
-  if (phone && !/^\+?[0-9][0-9\s().-]{5,28}$/.test(phone)) throw new Error('Enter a valid phone number.');
+  // Accept a bare 10-digit Indian mobile (91 is added) or a full number with
+  // country code; store the normalized international form.
+  const normalizedPhone = rawPhone ? normalizeWhatsAppPhone(rawPhone) : '';
+  if (rawPhone && !normalizedPhone) throw new Error('Enter a valid phone number: a 10-digit Indian mobile, or include your country code.');
+  const phone = normalizedPhone ? '+' + normalizedPhone : '';
 
   enqueueModeration('rsvp', {
     'Submitted At': new Date(),
@@ -336,13 +400,13 @@ function adminGetDashboard(token) {
   return {
     recipients: recipients,
     emailCount: recipients.filter(record => record.email).length,
-    whatsappCount: recipients.filter(record => record.whatsappUpdatesConsent === 'yes' && record.phone).length,
-    signupWhatsAppCount: recipients.filter(record => record.whatsappUpdatesConsent === 'yes' && record.phone && isSignupPending(record.signupWhatsAppStatus)).length,
+    whatsappCount: dedupeWhatsAppRecipients(recipients.filter(record => record.whatsappUpdatesConsent === 'yes' && record.phone)).recipients.length,
+    signupWhatsAppCount: dedupeWhatsAppRecipients(recipients.filter(record => record.whatsappUpdatesConsent === 'yes' && record.phone && isSignupPending(record.signupWhatsAppStatus))).recipients.length,
     emailQuota: MailApp.getRemainingDailyQuota(),
     whatsappConfigured: Boolean(properties.getProperty('WA_ACCESS_TOKEN') && properties.getProperty('WA_PHONE_NUMBER_ID') && properties.getProperty('WA_API_VERSION')),
-    whatsappTemplate: properties.getProperty('WA_TEMPLATE_NAME') || 'wedding_event_update',
+    whatsappTemplates: WA_EVENT_TEMPLATES,
     whatsappLanguage: properties.getProperty('WA_TEMPLATE_LANGUAGE') || 'en',
-    signupTemplate: properties.getProperty('WA_SIGNUP_TEMPLATE_NAME') || 'event_updates_signup_thanks',
+    signupTemplate: resolveSignupTemplate_(properties.getProperty('WA_SIGNUP_TEMPLATE_NAME')),
     signupLanguage: properties.getProperty('WA_SIGNUP_TEMPLATE_LANGUAGE') || 'en',
     emailSenderName: properties.getProperty('EMAIL_SENDER_NAME') || 'Anchita & Suyash'
   };
@@ -458,13 +522,15 @@ function adminSendTrigger(token, request) {
   const triggerName = EVENT_TRIGGERS[String(request.triggerId || '')];
   if (!triggerName) throw new Error('Choose a valid event trigger.');
   const message = cleanText(request.message, 1800, 'Message', true);
-  if (request.sendWhatsApp && message.length > 1024) throw new Error('WhatsApp message text must be 1,024 characters or fewer.');
   const mapUrl = cleanText(request.mapUrl, 500, 'Map link', false);
   if (mapUrl && !/^https:\/\//i.test(mapUrl)) throw new Error('Map links must begin with https://');
+  // The Utility event template's second variable is the venue-directions
+  // link, so a WhatsApp send needs one. The editor message is email copy.
+  if (request.sendWhatsApp && !mapUrl) throw new Error('Add the venue map link before sending WhatsApp (it fills the template directions variable).');
   if (!request.sendEmail && !request.sendWhatsApp) throw new Error('Choose email, WhatsApp, or both.');
 
   const recipients = readOptedInRecipients();
-  const result = { trigger: triggerName, emailSent: 0, emailFailed: 0, whatsappSent: 0, whatsappFailed: 0, whatsappMessageIds: [], errors: [] };
+  const result = { trigger: triggerName, emailSent: 0, emailFailed: 0, whatsappSent: 0, whatsappFailed: 0, whatsappDuplicatesSkipped: 0, whatsappTemplate: '', whatsappMessageIds: [], errors: [] };
   if (request.sendEmail) {
     const subject = cleanText(request.subject, 180, 'Email subject', true).replace(/[\r\n]+/g, ' ');
     const emailRecipients = recipients.filter(record => record.email);
@@ -488,12 +554,16 @@ function adminSendTrigger(token, request) {
   }
 
   if (request.sendWhatsApp) {
-    const whatsappRecipients = recipients.filter(record => record.whatsappUpdatesConsent === 'yes' && record.phone);
-    const templateName = cleanText(request.whatsappTemplate || PropertiesService.getScriptProperties().getProperty('WA_TEMPLATE_NAME'), 100, 'Approved WhatsApp template', true);
+    const deduped = dedupeWhatsAppRecipients(recipients.filter(record => record.whatsappUpdatesConsent === 'yes' && record.phone));
+    result.whatsappDuplicatesSkipped = deduped.duplicatesSkipped;
+    // Per-trigger Utility template mapping always wins; any template name
+    // sent by an old admin form or WA_TEMPLATE_NAME property is ignored.
+    const templateName = WA_EVENT_TEMPLATES[String(request.triggerId || '')];
+    result.whatsappTemplate = templateName;
     const language = cleanText(request.whatsappLanguage || PropertiesService.getScriptProperties().getProperty('WA_TEMPLATE_LANGUAGE') || 'en', 20, 'WhatsApp language', true);
-    whatsappRecipients.forEach(record => {
+    deduped.recipients.forEach(record => {
       try {
-        const messageId = sendWhatsAppTemplate(record, templateName, language, personalize(message, record.name), mapUrl);
+        const messageId = sendWhatsAppTemplate(record, templateName, language, mapUrl);
         result.whatsappSent += 1;
         if (result.whatsappMessageIds.length < 3) result.whatsappMessageIds.push(messageId);
       } catch (error) {
@@ -510,7 +580,7 @@ function adminSendSignupTrigger(token, request) {
   request = request || {};
   ensureSignupTrackingColumn();
   const properties = PropertiesService.getScriptProperties();
-  const templateName = cleanText(request.templateName || properties.getProperty('WA_SIGNUP_TEMPLATE_NAME') || 'event_updates_signup_thanks', 100, 'Signup WhatsApp template', true);
+  const templateName = resolveSignupTemplate_(request.templateName || properties.getProperty('WA_SIGNUP_TEMPLATE_NAME'));
   const language = cleanText(request.language || properties.getProperty('WA_SIGNUP_TEMPLATE_LANGUAGE') || 'en', 20, 'Signup WhatsApp template language', true);
   if (!properties.getProperty('WA_ACCESS_TOKEN') || !properties.getProperty('WA_PHONE_NUMBER_ID') || !properties.getProperty('WA_API_VERSION')) {
     throw new Error('WhatsApp Cloud API credentials are not configured.');
@@ -549,24 +619,39 @@ function adminSendSignupTrigger(token, request) {
     lock.releaseLock();
   }
 
-  const result = { whatsappSent: 0, whatsappFailed: 0, whatsappMessageIds: [], pendingCount: 0, errors: [] };
+  const result = { whatsappSent: 0, whatsappFailed: 0, whatsappDuplicatesSkipped: 0, whatsappTemplate: templateName, whatsappMessageIds: [], pendingCount: 0, errors: [] };
+  // One send per normalized number; duplicate pending rows for the same
+  // number share that send's outcome instead of getting a second message.
+  const groups = {};
+  const groupOrder = [];
   claimed.forEach(record => {
+    const key = normalizeWhatsAppPhone(record.phone) || ('raw:' + String(record.phone || '').replace(/\D/g, ''));
+    if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
+    groups[key].push(record);
+  });
+  groupOrder.forEach(key => {
+    const rows = groups[key];
+    result.whatsappDuplicatesSkipped += rows.length - 1;
     try {
-      const messageId = sendWhatsAppSignupTemplate(record, templateName, language);
+      const messageId = sendWhatsAppSignupTemplate(rows[0], templateName, language);
       result.whatsappSent += 1;
       if (result.whatsappMessageIds.length < 3) result.whatsappMessageIds.push(messageId);
-      try {
-        sheet.getRange(record.rowNumber, trackingColumn).setValue('Accepted|' + new Date().toISOString());
-      } catch (statusError) {
-        if (result.errors.length < 3) result.errors.push('A message was sent, but its sent status could not be saved.');
-      }
+      rows.forEach(record => {
+        try {
+          sheet.getRange(record.rowNumber, trackingColumn).setValue('Accepted|' + new Date().toISOString() + '|' + messageId);
+        } catch (statusError) {
+          if (result.errors.length < 3) result.errors.push('A message was sent, but its sent status could not be saved.');
+        }
+      });
     } catch (error) {
       result.whatsappFailed += 1;
-      try {
-        sheet.getRange(record.rowNumber, trackingColumn).setValue('Pending');
-      } catch (statusError) {
-        if (result.errors.length < 3) result.errors.push('A failed message could not be returned to the pending list.');
-      }
+      rows.forEach(record => {
+        try {
+          sheet.getRange(record.rowNumber, trackingColumn).setValue('Pending');
+        } catch (statusError) {
+          if (result.errors.length < 3) result.errors.push('A failed message could not be returned to the pending list.');
+        }
+      });
       if (result.errors.length < 3) result.errors.push(summarizeWhatsAppError(error));
     }
   });
@@ -611,11 +696,11 @@ function personalize(text, name) {
   return String(text || '').replace(/\{\{name\}\}/gi, name || 'there');
 }
 
-function sendWhatsAppTemplate(record, templateName, language, message, mapUrl) {
+function sendWhatsAppTemplate(record, templateName, language, mapUrl) {
+  // Utility event templates: {{1}} guest name, {{2}} venue-directions link.
   return sendWhatsAppTemplateWithParameters(record, templateName, language, [
     { type: 'text', text: record.name || 'there' },
-    { type: 'text', text: message },
-    { type: 'text', text: mapUrl || 'Location details will be shared shortly.' }
+    { type: 'text', text: mapUrl }
   ]);
 }
 
@@ -633,8 +718,8 @@ function sendWhatsAppTemplateWithParameters(record, templateName, language, para
   if (!accessToken || !phoneNumberId || !apiVersion) throw new Error('WhatsApp Cloud API credentials are not configured.');
   if (!/^v\d+\.\d+$/.test(apiVersion)) throw new Error('WhatsApp API version must look like vXX.0.');
   if (!/^[a-z0-9_]{1,100}$/.test(templateName)) throw new Error('WhatsApp template names use lowercase letters, numbers, and underscores.');
-  const recipient = String(record.phone || '').replace(/\D/g, '');
-  if (recipient.length < 7 || recipient.length > 15) throw new Error('Recipient phone number is invalid.');
+  const recipient = normalizeWhatsAppPhone(record.phone);
+  if (!recipient) throw new Error('Recipient phone number is invalid (' + maskPhone_(String(record.phone || '').replace(/\D/g, '')) + '): expected a 10-digit Indian mobile or a full number with country code.');
 
   const payload = {
     messaging_product: 'whatsapp',
@@ -658,7 +743,10 @@ function sendWhatsAppTemplateWithParameters(record, templateName, language, para
   });
   const status = response.getResponseCode();
   const responseText = response.getContentText();
-  if (status < 200 || status >= 300) throw new Error('WhatsApp API error: ' + responseText.slice(0, 300));
+  if (status < 200 || status >= 300) {
+    console.error('WhatsApp send failed: template=' + templateName + ' to=' + maskPhone_(recipient) + ' http=' + status + ' error=' + responseText.slice(0, 300));
+    throw new Error('WhatsApp API error: ' + responseText.slice(0, 300));
+  }
   let responseBody;
   try {
     responseBody = JSON.parse(responseText);
@@ -667,7 +755,9 @@ function sendWhatsAppTemplateWithParameters(record, templateName, language, para
   }
   const messageId = responseBody && responseBody.messages && responseBody.messages[0] && responseBody.messages[0].id;
   if (!messageId) throw new Error('WhatsApp API returned HTTP ' + status + ' without a message ID. Response: ' + responseText.slice(0, 300));
-  console.log('WhatsApp request accepted by Meta; message ID: ' + messageId);
+  // Acceptance only, not delivery (no webhook yet). Masked recipient +
+  // template + message ID is enough to trace a send in Meta Insights.
+  console.log('WhatsApp request accepted by Meta: template=' + templateName + ' to=' + maskPhone_(recipient) + ' messageId=' + messageId);
   return messageId;
 }
 

@@ -120,7 +120,17 @@
       wedding_about_to_start: { subject: 'Wedding celebration is about to begin | Ansh of Our Story', message: 'Hello {{name}}, our wedding celebration is about to begin. Please make your way to the venue now so we can share these precious moments together. We will see you very soon!', mapUrl: 'https://maps.app.goo.gl/kFYrkTSrbWAvHsNK8?g_st=aw' },
       phera_start: { subject: 'The pheras are about to begin | Ansh of Our Story', message: 'Hello {{name}}, the pheras are about to begin. Please join us at the mandap as we take our vows and begin our life together. Your blessings mean so much to us.', mapUrl: 'https://maps.app.goo.gl/kFYrkTSrbWAvHsNK8?g_st=aw' }
     };
-    const signupThanksCopy = 'Hi {{1}}, thank you for signing up for event-day updates from Ansh of Our Story. We will send you helpful alerts during the celebration days. We cannot wait to celebrate with you!';
+    // Approved Utility templates: event templates take {{1}} guest name and
+    // {{2}} venue-directions map link; signup takes {{1}} guest name only.
+    // The server-side mapping in Code.gs is authoritative for event sends.
+    const whatsappEventTemplates = {
+      haldi: 'haldi_reminder_update', haldi_about_to_start: 'haldi_starting_update',
+      mehndi: 'mehndi_reminder_update', mehndi_about_to_start: 'mehndi_starting_update',
+      engagement: 'engagement_reminder_update', engagement_about_to_start: 'engagement_starting_update',
+      wedding: 'wedding_reminder_update', wedding_about_to_start: 'wedding_starting_update',
+      phera_start: 'phera_starting_update'
+    };
+    const signupThanksCopy = "Hello {{1}}, your RSVP for Anchita and Suyash's wedding has been recorded. You have opted in to receive WhatsApp updates for the wedding functions. Event date, time and venue updates will be sent to this number.";
     const signupTriggerButton = document.createElement('button');
     signupTriggerButton.type = 'button';
     signupTriggerButton.className = 'trigger-card';
@@ -153,7 +163,7 @@
       $('#email-sender-label').textContent = `Email quota · display name: ${data.emailSenderName}`;
       const whatsappStatus = $('#whatsapp-status');
       whatsappStatus.textContent = data.whatsappConfigured
-        ? `WhatsApp Cloud API ready · template: ${data.whatsappTemplate}`
+        ? `WhatsApp Cloud API ready · per-trigger Utility templates · signup: ${data.signupTemplate}`
         : 'WhatsApp Cloud API credentials are not set up yet.';
       whatsappStatus.className = `service-status ${data.whatsappConfigured ? 'ready' : 'needs-setup'}`;
       $('#email-quota').title = `Email sender display name: ${data.emailSenderName}`;
@@ -260,14 +270,15 @@
       form.elements.subject.value = eventPresets[currentTrigger]?.subject || '';
       form.elements.message.value = eventPresets[currentTrigger]?.message || '';
       form.elements.mapUrl.value = eventPresets[currentTrigger]?.mapUrl || '';
-      form.elements.whatsappTemplate.value = signupMode ? (dashboardData.signupTemplate || 'event_updates_signup_thanks') : (dashboardData.whatsappTemplate || '');
+      form.elements.whatsappTemplate.value = signupMode ? (dashboardData.signupTemplate || 'rsvp_updates_confirmation') : (whatsappEventTemplates[currentTrigger] || '');
+      form.elements.whatsappTemplate.readOnly = !signupMode;
       form.elements.whatsappLanguage.value = signupMode ? (dashboardData.signupLanguage || 'en') : (dashboardData.whatsappLanguage || 'en');
       $('#email-target-count').textContent = dashboardData.emailCount;
       $('#whatsapp-target-count').textContent = signupMode ? dashboardData.signupWhatsAppCount : dashboardData.whatsappCount;
       $('#whatsapp-template-fields').classList.toggle('hidden', !form.elements.sendWhatsApp.checked);
       $('#whatsapp-template-fields .template-help').textContent = signupMode
-        ? 'This approved WhatsApp template should contain one body variable for the guest name and the thank-you text shown below.'
-        : 'WhatsApp sends an approved template with three body variables: guest name, this message, and map link. Create/approve that template in WhatsApp Manager before sending. The message editor fills the template’s second variable.';
+        ? 'Approved Utility template with one body variable for the guest name; the fixed text is shown in the review step.'
+        : 'Approved Utility template for this trigger, fixed by the server mapping. It takes two body variables: guest name and the map link below. The message editor is email copy only and is not sent on WhatsApp.';
       $('#send-preview').textContent = signupMode
         ? `WhatsApp only. This sends the signup thank-you to ${dashboardData.signupWhatsAppCount} new opt-in${dashboardData.signupWhatsAppCount === 1 ? '' : 's'} that have not received it yet.`
         : 'The update will be sent only to guests who gave the matching consent.';
@@ -337,8 +348,8 @@
         if (sendWhatsApp) channels.push(`${dashboardData.whatsappCount} WhatsApp opt-ins`);
         $('#review-channels').textContent = `This will send ${triggerNames[currentTrigger]} to ${channels.join(' and ')}.`;
         $('#review-subject').textContent = sendEmail ? `Email subject: ${form.elements.subject.value.trim()}` : 'Email is not selected.';
-        $('#review-message').textContent = `Message: ${form.elements.message.value.trim()}`;
-        $('#review-map').textContent = form.elements.mapUrl.value.trim() ? `Map: ${form.elements.mapUrl.value.trim()}` : 'No map link included.';
+        $('#review-message').textContent = `Email message: ${form.elements.message.value.trim()}`;
+        $('#review-map').textContent = (sendWhatsApp ? `WhatsApp template: ${form.elements.whatsappTemplate.value.trim()} (guest name + map link). ` : '') + (form.elements.mapUrl.value.trim() ? `Map: ${form.elements.mapUrl.value.trim()}` : 'No map link included.');
         $('#trigger-editor').classList.add('hidden');
         $('#trigger-editor').disabled = true;
         $('#trigger-review').classList.remove('hidden');
